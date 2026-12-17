@@ -4,9 +4,7 @@ import KeyboardDoubleArrowDownIcon from "@mui/icons-material/KeyboardDoubleArrow
 import KeyboardDoubleArrowUpIcon from "@mui/icons-material/KeyboardDoubleArrowUp";
 import AllocationChart from "./AllocationChart";
 import { useTheme } from "@mui/material/styles";
-import LinearProgress, {
-  LinearProgressProps,
-} from "@mui/material/LinearProgress";
+import LinearProgress from "@mui/material/LinearProgress";
 
 const Goals = (props) => {
   const [open, setOpen] = useState(false);
