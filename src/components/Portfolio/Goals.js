@@ -13,18 +13,23 @@ const Goals = (props) => {
   const theme = useTheme();
   const { performance, history, goals } = props;
   const currentYear = new Date().getFullYear();
-  const thisYearGoals = goals.find((g) => g.year === currentYear.toString());
-
+  const thisYearGoals = goals?.find((g) => g.year === currentYear.toString());
+  //New portfolios do not have anything from last year, they start from 0.
   const lastYearHistory = history
-    .filter((h) => h.year === currentYear - 1)
-    .slice(-1)[0];
-  const valueGoal = thisYearGoals.valueGrowth ?? 0;
-  const investmentGoal = thisYearGoals.investments ?? 0;
-  const valueGoalProgress =
-    ((performance.value - lastYearHistory.worth) / valueGoal) * 100;
-  const investmentGoalProgress =
-    ((performance.expenses - lastYearHistory.expenses) / investmentGoal) * 100;
+    ?.filter((h) => h.year === currentYear - 1)
+    .slice(-1)[0] ?? { worth: 0, expenses: 0 };
+  const valueGoal = thisYearGoals?.valueGrowth ?? 0;
+  const investmentGoal = thisYearGoals?.investments ?? 0;
 
+  const goalProgress = (change, goal) => (goal ? (change / goal) * 100 : 0);
+  const valueGoalProgress = goalProgress(
+    performance.value - lastYearHistory.worth,
+    valueGoal
+  );
+  const investmentGoalProgress = goalProgress(
+    performance.expenses - lastYearHistory.expenses,
+    investmentGoal
+  );
   const valueGoalString = `${(
     performance.value - lastYearHistory.worth
   ).toFixed(2)} € / ${valueGoal} €`;
@@ -40,7 +45,7 @@ const Goals = (props) => {
         <Box sx={{ width: "100%", mr: 1, mb: 1 }}>
           <LinearProgress
             variant="determinate"
-            value={value}
+            value={Math.min(Math.max(value, 0), 100)}
             color="secondary"
             sx={{ height: "0.8em" }}
           />
@@ -99,7 +104,12 @@ const Goals = (props) => {
         </Typography>
       </CardContent>
 
-      {open ? (
+      {open && !thisYearGoals ? (
+        <Typography variant="h6" sx={{ p: 2 }}>
+          {`No goals set for ${currentYear}`}
+        </Typography>
+      ) : null}
+      {open && thisYearGoals ? (
         <Box
           sx={{
             background: theme.palette.customGradientBackground,

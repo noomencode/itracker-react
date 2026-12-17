@@ -35,17 +35,17 @@ const Performance = (props) => {
     : (value - expenses).toFixed(2);
   const portfolioYield = showCrypto
     ? (
-        ((valueWithCrypto - expensesWithCrypto) / expensesWithCrypto) *
+        ((valueWithCrypto - expensesWithCrypto) / (expensesWithCrypto || 1)) *
         100
       ).toFixed(2)
-    : (((value - expenses) / expenses) * 100).toFixed(2);
+    : (((value - expenses) / (expenses || 1)) * 100).toFixed(2);
   // const lastHistory = history[history.length - 2];
   const currentYear = new Date().getFullYear();
   const lastYearHistory = history
-    .filter((h) => h.year === currentYear - 1)
+    ?.filter((h) => h.year === currentYear - 1)
     .slice(-1)[0];
   //Annual yield calculation taken from https://taavi.golive.ee/investori-kasiraamat/kuidas-arvutada-tootlust/
-  const annualYield = history?.length
+  const annualYield = lastYearHistory
     ? showCrypto
       ? (
           ((valueWithCrypto -
@@ -170,7 +170,7 @@ const Performance = (props) => {
             </ListItemIcon>
             <ListItemText
               primary={"Annual yield"}
-              secondary={`${annualYield} %`}
+              secondary={lastYearHistory ? `${annualYield} %` : annualYield}
               primaryTypographyProps={{ variant: "h6" }}
               secondaryTypographyProps={{ variant: "h5" }}
             ></ListItemText>

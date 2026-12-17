@@ -22,9 +22,9 @@ const ProfileScreen = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
+    setInputError(false);
     // Implement password change logic
-    if (newPassword === confirmPassword) {
+    if (oldPassword && newPassword && newPassword === confirmPassword) {
       try {
         dispatch(changePassword(oldPassword, newPassword));
         setOldPassword("");
@@ -63,7 +63,7 @@ const ProfileScreen = () => {
       <Card sx={{ p: 2, mt: 2 }}>
         <Typography variant="h5">Change password</Typography>
         {changePwRequest?.message?.length ? renderMessage("success") : null}
-        {inputError ? renderMessage("fail") : null}
+        {inputError || error ? renderMessage("fail") : null}
 
         <Box
           component="form"

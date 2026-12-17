@@ -12,6 +12,7 @@ import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
 import axios from "axios";
 import { login } from "../actions/userActions";
+import Message from "../components/Message";
 import { useDispatch, useSelector } from "react-redux";
 import { useTheme } from "@mui/material/styles";
 
@@ -19,9 +20,10 @@ export default function SignUp() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useTheme();
-
+  const [error, setError] = React.useState("");
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setError("");
     const formData = new FormData(event.currentTarget);
     const name = formData.get("name");
     const password = formData.get("password");
@@ -42,7 +44,7 @@ export default function SignUp() {
       dispatch(login(email, password));
       navigate("/");
     } catch (error) {
-      console.log(error);
+      setError(error.response?.data?.message || error.message);
     }
   };
 
@@ -72,6 +74,7 @@ export default function SignUp() {
         <Typography component="h1" variant="h5">
           Sign up
         </Typography>
+        {error ? <Message severity="error" message={error} /> : null}
         <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 3 }}>
           <Grid container spacing={2}>
             <Grid item xs={12}>

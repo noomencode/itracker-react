@@ -75,13 +75,17 @@ export default function AssetDialog({ ticker }) {
     priceToBook,
     fiftyTwoWeekLow,
     fiftyTwoWeekHigh,
-    trailingDividendYield,
+    trailingAnnualDividendYield,
+    currency: assetCurrency,
     averageAnalystRating,
     marketcap,
   } = selectedAsset[0].asset;
 
   const profit = (sharesAmount * price - spent).toFixed(2);
   const sharesWorth = (price * sharesAmount).toFixed(2);
+  //Prices of SEK assets are converted to EUR by the server.
+  const currency =
+    !assetCurrency || assetCurrency === "SEK" ? "EUR" : assetCurrency;
   const avgPurchasePrice = (spent / sharesAmount).toFixed(6);
 
   const handleClose = () => {
@@ -133,7 +137,7 @@ export default function AssetDialog({ ticker }) {
                   <Item
                     title="Current profit"
                     color={profit > 0 ? "secondary.main" : "error.main"}
-                    value={`${profit} EUR`}
+                    value={`${profit} ${currency}`}
                     icon={
                       <MonetizationOnIcon
                         sx={{
@@ -151,14 +155,14 @@ export default function AssetDialog({ ticker }) {
                   <Item
                     title="Total expenses"
                     icon={<MonetizationOnIcon sx={{ mr: 1 }} />}
-                    value={`${spent} EUR`}
+                    value={`${spent} ${currency}`}
                   />
                 </Grid>
                 <Grid item lg={6} xs={6}>
                   <Item
                     title="Purchase price"
                     icon={<MonetizationOnIcon sx={{ mr: 1 }} />}
-                    value={`${avgPurchasePrice} EUR`}
+                    value={`${avgPurchasePrice} ${currency}`}
                   />
                   <Item
                     title="Daily change"
@@ -179,12 +183,12 @@ export default function AssetDialog({ ticker }) {
                   />
                   <Item
                     title="Current value"
-                    value={`${sharesWorth} EUR`}
+                    value={`${sharesWorth} ${currency}`}
                     icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
                   />
                   <Item
                     title="Realized profit"
-                    value={`${realizedProfit || 0} EUR`}
+                    value={`${realizedProfit || 0} ${currency}`}
                     icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
                   />
                 </Grid>
@@ -227,7 +231,11 @@ export default function AssetDialog({ ticker }) {
                   />
                   <Item
                     title="Dividend yield"
-                    value={`${trailingDividendYield || "N/A"}`}
+                    value={`${
+                      trailingAnnualDividendYield
+                        ? `${(trailingAnnualDividendYield * 100).toFixed(2)} %`
+                        : "N/A"
+                    }`}
                     icon={<LeaderboardIcon sx={{ mr: 1 }} />}
                   />
                   <Item

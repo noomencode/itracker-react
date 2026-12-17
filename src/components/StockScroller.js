@@ -16,7 +16,7 @@ const StockScroller = (props) => {
               <AssetChip
                 key={index}
                 assetName={asset.name}
-                dailyChange={asset.dailyChange.toFixed(2)}
+                dailyChange={(asset.dailyChange ?? 0).toFixed(2)}
                 currentPrice={asset.price}
                 miniChip
               />

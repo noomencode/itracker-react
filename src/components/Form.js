@@ -66,7 +66,6 @@ const Form = (props) => {
       initialState.ticker = selectedItem?.[0]?.ticker || "";
       initialState.id = selectedItem?.[0]?.id || undefined;
       initialState.name = selectedItem?.[0]?.name || undefined;
-      initialState.spentInEur = selectedItem?.[0]?.spentInEur | "";
     }
   });
   const [formValues, setFormValues] = React.useState(initialState);
@@ -122,11 +121,7 @@ const Form = (props) => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    let spentInEur;
-    if (name === "spent") {
-      spentInEur = currency === "USD" ? value * currencyRate : value;
-    }
-    setFormValues({ ...formValues, [name]: value, spentInEur: spentInEur });
+    setFormValues({ ...formValues, [name]: value });
   };
 
   const handleAssetChange = (asset, assetQuote) => {
@@ -155,6 +150,16 @@ const Form = (props) => {
   const getCurrencyRate = async (value) => {
     const rate = await axios.get(`/api/assets/currency/EUR=X`);
     setCurrencyRate(rate.data.price);
+  };
+
+  //Calculated on submit, because currency may be unknown while typing.
+  const dataWithSpentInEur = (body) => {
+    const original = formType === "Edit" ? selectedItem[0] : undefined;
+    if (original && body.spent === original.spent) return body;
+    return {
+      ...body,
+      spentInEur: currency === "USD" ? body.spent * currencyRate : body.spent,
+    };
   };
 
   const dataForDividend = () => {
@@ -238,7 +243,8 @@ const Form = (props) => {
     if (formType === "Edit" && selectedItem?.length === 1) {
       console.log("submitting edit", body);
       if (formContext === "watchlist") dispatch(editWatchlistAsset(body));
-      else if (formContext === "portfolio") dispatch(editPortfolioAsset(body));
+      else if (formContext === "portfolio")
+        dispatch(editPortfolioAsset(dataWithSpentInEur(body)));
       else if (formContext === "transactions")
         dispatch(editTransaction(dataForEditedTransaction(body)));
     } else if (
@@ -249,10 +255,9 @@ const Form = (props) => {
       //Need some function that creates data for this and need two dispatches..
       const transactionsBody = dataForNewTransaction();
       console.log("submitting new transaction", parseData(transactionsBody));
-      debugger;
-      await new Promise((resolve) =>
-        resolve(dispatch(createTransaction(transactionsBody)))
-      );
+      const isCreated = await dispatch(createTransaction(transactionsBody));
+      //Holdings must not change if transaction was not saved.
+      if (!isCreated) return;
       await new Promise((resolve) =>
         resolve(dispatch(editPortfolioAsset(transactionsBody)))
       );
@@ -264,15 +269,14 @@ const Form = (props) => {
       //dispatch addDividend here / first add dividend to transactions, then to asset, pretty much like transaction works.
       const dividendBody = dataForDividend();
       console.log("submitting dividend", dividendBody);
-      await new Promise((resolve) =>
-        resolve(dispatch(createTransaction(dividendBody)))
-      );
+      const isCreated = await dispatch(createTransaction(dividendBody));
+      if (!isCreated) return;
       await new Promise((resolve) =>
         resolve(dispatch(editPortfolioAsset(dividendBody)))
       );
     } else if (formType === "Add") {
       console.log("submitting add", body);
-      dispatch(createAsset(body, formContext));
+      dispatch(createAsset(dataWithSpentInEur(body), formContext));
     }
   };
 
@@ -472,7 +476,7 @@ const Form = (props) => {
           </Grid>
         ) : null}
         <Box sx={{ flexGrow: 1 }}></Box>
-        <IconButton onClick={() => handleClose()}>
+        <IconButton onClick={() => handleClose?.()}>
           <CloseIcon />
         </IconButton>
       </Box>

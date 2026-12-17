@@ -30,9 +30,11 @@ const TopAssets = (props) => {
       break;
     case "top":
       filteredAssets = assets[0].assets
+        .slice()
         .sort(
           (a, b) =>
-            b.sharesAmount * b.asset.price - a.sharesAmount * a.asset.price
+            b.sharesAmount * b.asset.priceInEur -
+            a.sharesAmount * a.asset.priceInEur
         )
         .slice(0, 5);
       break;
@@ -55,7 +57,7 @@ const TopAssets = (props) => {
             <AssetChip
               key={index}
               assetName={ass.name}
-              dailyChange={ass.asset.dailyChange.toFixed(2)}
+              dailyChange={(ass.asset.dailyChange ?? 0).toFixed(2)}
               currentPrice={ass.asset.price}
               marketState={ass.asset.marketState}
             />

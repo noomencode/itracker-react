@@ -27,7 +27,8 @@ export const getPortfolioAssets = () => async (dispatch, getState) => {
   };
   try {
     dispatch({ type: PORTFOLIO_LIST_REQUEST });
-    axios.get("/api/assets/getQuotes");
+    //Quotes are updated in the background.
+    axios.get("/api/assets/getQuotes").catch((error) => console.log(error));
     const { data } = await axios.get("/api/portfolio", config);
     dispatch({
       type: PORTFOLIO_LIST_SUCCESS,

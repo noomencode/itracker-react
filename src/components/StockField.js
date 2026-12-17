@@ -18,10 +18,15 @@ export default function StockField(props) {
 
     if (inputValue !== "" && active) {
       const timeoutId = setTimeout(async () => {
-        const searchResult = await axios.post("/api/assets/search", {
-          query: inputValue,
-        });
-        setOptions(searchResult.data);
+        try {
+          const searchResult = await axios.post("/api/assets/search", {
+            query: inputValue,
+          });
+          //Ignore results of an older search.
+          if (active) setOptions(searchResult.data);
+        } catch (error) {
+          console.log(error);
+        }
       }, 1000);
       return () => {
         clearTimeout(timeoutId);

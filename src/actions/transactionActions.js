@@ -41,8 +41,10 @@ export const createTransaction = (body) => async (dispatch, getState) => {
       config
     );
     dispatch({ type: TRANSACTION_ADD_SUCCESS, payload: transaction });
+    return true;
   } catch (error) {
     dispatch({ type: TRANSACTION_ADD_FAIL });
+    return false;
   }
 };
 

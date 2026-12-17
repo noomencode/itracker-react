@@ -100,6 +100,7 @@ function EnhancedTableToolbar(props) {
       </Toolbar>
       {showForm && numSelected === 1 ? (
         <Form
+          key={selected[0].id}
           formType="Edit"
           formContext={source}
           formTitle="Edit asset"

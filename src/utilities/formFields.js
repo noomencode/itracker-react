@@ -158,7 +158,7 @@ const formFields = {
         label: "Type",
         type: "Dropdown",
         inputType: "select",
-        menuItems: ["Buy", "Sell"],
+        menuItems: ["Buy", "Sell", "Dividend"],
         defaultSelect: "Buy",
         size: "small",
         id: "type",

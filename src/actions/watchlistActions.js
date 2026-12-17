@@ -131,7 +131,7 @@ export const deleteWatchlistAssets =
 
       const { data } = await axios.delete("/api/watchlist/assets", config);
       dispatch({
-        type: WATCHLIST_DELETE_ASSETS_REQUEST,
+        type: WATCHLIST_DELETE_ASSETS_SUCCESS,
         payload: data,
       });
       dispatch(getWatchlistAssets());
