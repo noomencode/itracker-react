@@ -137,13 +137,13 @@ const formFields = {
         id: "sharesAmount",
       },
       {
-        name: "transactionExpense",
+        name: "expense",
         label: "Amount invested",
         type: "Expense",
         // inputType: "expense",
         toggleSelections: [{ value: "EUR" }, { value: "USD" }],
         size: "small",
-        id: "transactionExpense",
+        id: "expense",
       },
       {
         name: "price",

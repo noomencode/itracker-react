@@ -80,7 +80,7 @@ const Form = (props) => {
   }, []);
 
   React.useEffect(() => {
-    if (formContext === "transactions") {
+    if (formContext === "transactions" && formType === "Add") {
       setFormValues({
         ...formValues,
         price:
@@ -97,6 +97,27 @@ const Form = (props) => {
     formValues.transactionAmount,
     formValues.transactionExpense,
     formContext,
+  ]);
+
+  //When editing, recalculate price only if the amount or expense was changed.
+  React.useEffect(() => {
+    if (formContext !== "transactions" || formType !== "Edit") return;
+    const { sharesAmount, expense } = formValues;
+    const original = selectedItem?.[0];
+    const isChanged =
+      parseFloat(sharesAmount) !== original?.sharesAmount ||
+      parseFloat(expense) !== original?.expense;
+    const price =
+      isChanged && sharesAmount > 0 && expense > 0
+        ? parseFloat((expense / sharesAmount).toFixed(2))
+        : original?.price || "";
+    setFormValues((values) => ({ ...values, price }));
+  }, [
+    formValues.sharesAmount,
+    formValues.expense,
+    formContext,
+    formType,
+    selectedItem,
   ]);
 
   const handleInputChange = (e) => {
@@ -121,7 +142,8 @@ const Form = (props) => {
   const parseData = (formValues) => {
     const parsedData = {};
     for (const key in formValues) {
-      if (!isNaN(formValues[key])) {
+      //Dates are objects that also pass as numbers, they must be kept as is.
+      if (typeof formValues[key] !== "object" && !isNaN(formValues[key])) {
         parsedData[key] = parseFloat(formValues[key]);
       } else {
         parsedData[key] = formValues[key];
@@ -142,6 +164,24 @@ const Form = (props) => {
       profit: dividend,
       date: dividendDate,
       type: "Dividend",
+    };
+  };
+
+  const dataForEditedTransaction = (body) => {
+    const { expense, expenseInEur } = selectedItem[0];
+    if (!body.expense || body.expense === expense) {
+      return { ...body, expenseInEur };
+    }
+    //Keep the exchange rate from the time of the transaction, if it is known.
+    const rate =
+      expense && expenseInEur
+        ? expenseInEur / expense
+        : currency === "USD"
+        ? currencyRate
+        : 1;
+    return {
+      ...body,
+      expenseInEur: parseFloat((body.expense * rate).toFixed(2)),
     };
   };
 
@@ -199,7 +239,8 @@ const Form = (props) => {
       console.log("submitting edit", body);
       if (formContext === "watchlist") dispatch(editWatchlistAsset(body));
       else if (formContext === "portfolio") dispatch(editPortfolioAsset(body));
-      else if (formContext === "transactions") dispatch(editTransaction(body));
+      else if (formContext === "transactions")
+        dispatch(editTransaction(dataForEditedTransaction(body)));
     } else if (
       formType === "Add" &&
       selectedItem?.length === 1 &&
