@@ -13,7 +13,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
-import { login, logOut } from "../actions/userActions";
+import { login } from "../actions/userActions";
 import Message from "../components/Message";
 import ScaleLoader from "react-spinners/ScaleLoader";
 import { useTheme } from "@mui/material/styles";
@@ -27,11 +27,8 @@ export default function SignIn() {
   useEffect(() => {
     if (isAuthenticated) {
       navigate("/");
-    } else {
-      dispatch(logOut());
-      navigate("/login");
     }
-  }, [isAuthenticated, navigate, dispatch]);
+  }, [isAuthenticated, navigate]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -41,8 +38,6 @@ export default function SignIn() {
     const password = formData.get("password");
     if (email && password) {
       dispatch(login(email, password));
-    } else {
-      console.log("invalid login input");
     }
   };
 

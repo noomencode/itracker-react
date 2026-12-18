@@ -15,34 +15,58 @@ import {
   REMOVE_CUD_STATE,
 } from "../constants/portfolioConstants";
 import axios from "axios";
+import { getWatchlistAssets } from "./watchlistActions";
 
-export const getPortfolioAssets = () => async (dispatch, getState) => {
+//silent: loads the portfolio again without showing the loading view or errors.
+export const getPortfolioAssets =
+  ({ silent = false, refreshPrices: refresh = true } = {}) =>
+  async (dispatch, getState) => {
+    const {
+      userLogin: { userInfo },
+    } = getState();
+    const config = {
+      headers: {
+        Authorization: `Bearer ${userInfo.token}`,
+      },
+    };
+    try {
+      if (!silent) dispatch({ type: PORTFOLIO_LIST_REQUEST });
+      const { data } = await axios.get("/api/portfolio", config);
+      dispatch({
+        type: PORTFOLIO_LIST_SUCCESS,
+        payload: data,
+      });
+      dispatch(calculatePortfolioPerformance(data));
+    } catch (error) {
+      if (silent) return;
+      dispatch({
+        type: PORTFOLIO_LIST_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+      return;
+    }
+    if (refresh) dispatch(refreshPrices());
+  };
+
+//The server refreshes prices at most every 5 minutes. If it did now, the
+//portfolio and watchlist are loaded again with the new prices.
+export const refreshPrices = () => async (dispatch, getState) => {
   const {
     userLogin: { userInfo },
   } = getState();
-  const config = {
-    headers: {
-      Authorization: `Bearer ${userInfo.token}`,
-    },
-  };
   try {
-    dispatch({ type: PORTFOLIO_LIST_REQUEST });
-    //Quotes are updated in the background.
-    axios.get("/api/assets/getQuotes").catch((error) => console.log(error));
-    const { data } = await axios.get("/api/portfolio", config);
-    dispatch({
-      type: PORTFOLIO_LIST_SUCCESS,
-      payload: data,
+    const { data } = await axios.get("/api/assets/getQuotes", {
+      headers: { Authorization: `Bearer ${userInfo.token}` },
     });
-    dispatch(calculatePortfolioPerformance(data));
+    if (data?.refreshed) {
+      dispatch(getPortfolioAssets({ silent: true, refreshPrices: false }));
+      dispatch(getWatchlistAssets({ silent: true }));
+    }
   } catch (error) {
-    dispatch({
-      type: PORTFOLIO_LIST_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
+    //The prices shown stay as they were.
   }
 };
 

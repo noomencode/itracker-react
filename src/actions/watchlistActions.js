@@ -14,32 +14,36 @@ import {
 } from "../constants/watchlistConstants";
 import axios from "axios";
 
-export const getWatchlistAssets = () => async (dispatch, getState) => {
-  const {
-    userLogin: { userInfo },
-  } = getState();
-  const config = {
-    headers: {
-      Authorization: `Bearer ${userInfo.token}`,
-    },
+//silent: loads the watchlist again without showing the loading view or errors.
+export const getWatchlistAssets =
+  ({ silent = false } = {}) =>
+  async (dispatch, getState) => {
+    const {
+      userLogin: { userInfo },
+    } = getState();
+    const config = {
+      headers: {
+        Authorization: `Bearer ${userInfo.token}`,
+      },
+    };
+    try {
+      if (!silent) dispatch({ type: WATCHLIST_LIST_REQUEST });
+      const { data } = await axios.get("/api/watchlist", config);
+      dispatch({
+        type: WATCHLIST_LIST_SUCCESS,
+        payload: data,
+      });
+    } catch (error) {
+      if (silent) return;
+      dispatch({
+        type: WATCHLIST_LIST_FAIL,
+        payload:
+          error.response && error.response.data.message
+            ? error.response.data.message
+            : error.message,
+      });
+    }
   };
-  try {
-    dispatch({ type: WATCHLIST_LIST_REQUEST });
-    const { data } = await axios.get("/api/watchlist", config);
-    dispatch({
-      type: WATCHLIST_LIST_SUCCESS,
-      payload: data,
-    });
-  } catch (error) {
-    dispatch({
-      type: WATCHLIST_LIST_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
-    });
-  }
-};
 
 export const addAssetToWatchlist =
   (body, assetId) => async (dispatch, getState) => {

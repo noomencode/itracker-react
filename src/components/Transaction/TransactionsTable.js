@@ -80,8 +80,6 @@ export default function TransactionsTable(props) {
   const [rowsPerPage, setRowsPerPage] = React.useState(5);
   const theme = useTheme();
 
-  console.log(selected);
-
   const handleRequestSort = (event, property) => {
     const isAsc = orderBy === property && order === "asc";
     setOrder(isAsc ? "desc" : "asc");

@@ -23,7 +23,7 @@ export const userLoginReducer = (
     case USER_LOGIN_FAIL:
       return { ...state, loading: false, error: action.payload };
     case USER_LOGOUT:
-      return { userInfo: { isAuthenticated: false } };
+      return { userInfo: { isAuthenticated: false }, error: action.payload };
     default:
       return state;
   }

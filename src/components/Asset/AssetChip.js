@@ -2,6 +2,7 @@ import React from "react";
 import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
 import { styled, keyframes } from "@mui/material/styles";
+import { formatPrice } from "../../utilities/formatPrice";
 // import { useTheme } from "@mui/material/styles";
 
 import Typography from "@mui/material/Typography";
@@ -40,7 +41,7 @@ const PrimaryText = (props) => {
 
 const SecondaryText = (props) => {
   const { currentPrice, dailyChange, watchlistTarget, watchlistChip } = props;
-  const priceDiff = ((currentPrice * dailyChange) / 100).toFixed(2);
+  const priceDiff = formatPrice((currentPrice * dailyChange) / 100);
   return (
     <Typography
       color={dailyChange > 0 ? "secondary.main" : "error.main"}
@@ -48,8 +49,8 @@ const SecondaryText = (props) => {
       sx={watchlistTarget > currentPrice ? { fontWeight: 600 } : null}
     >
       {!watchlistChip
-        ? `${currentPrice} (${priceDiff})`
-        : `${currentPrice} / ${watchlistTarget} (${-(
+        ? `${formatPrice(currentPrice)} (${priceDiff})`
+        : `${formatPrice(currentPrice)} / ${watchlistTarget} (${-(
             100 -
             (watchlistTarget / currentPrice) * 100
           ).toFixed(2)} %)`}

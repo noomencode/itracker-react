@@ -17,6 +17,7 @@ import { getComparator } from "../../utilities/sortingFunctions";
 import EnhancedTableHead from "../EnhancedTableHead";
 import DataTableToolbar from "./DataTableToolbar";
 import SmallChip from "../SmallChip";
+import { formatPrice } from "../../utilities/formatPrice";
 
 function assignColor(val1, val2) {
   return val1 >= val2 ? "secondary" : "error";
@@ -192,7 +193,7 @@ const EnhancedTable = (props) => {
         (((price * sharesAmount - spent) / spent) * 100).toFixed(2)
       ),
       profitEUR: parseFloat((price * sharesAmount - spent).toFixed(2)),
-      currentPrice: parseFloat(price).toFixed(2),
+      currentPrice: formatPrice(price),
       avgPurchasePrice: parseFloat(
         (spent / sharesAmount).toFixed(spent / sharesAmount > 1 ? 2 : 6)
       ),

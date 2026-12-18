@@ -79,9 +79,11 @@ export const changePassword =
     }
   };
 
-export const logOut = () => (dispatch) => {
+//message is shown on the login screen, for example when the login expired.
+export const logOut = (message) => (dispatch) => {
   dispatch({
     type: USER_LOGOUT,
+    payload: message,
   });
   sessionStorage.clear();
 };
