@@ -39,11 +39,15 @@ function EnhancedTableToolbar(props) {
     setConfirmationDialogVisible(false);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     setConfirmationDialogVisible(false);
+    setError({ isError: false, message: "" });
     if (source === "watchlist") dispatch(deleteWatchlistAssets(selected));
     else if (source === "portfolio") dispatch(deletePortfolioAssets(selected));
-    else if (source === "transactions") dispatch(deleteTransaction(selected));
+    else if (source === "transactions") {
+      const result = await dispatch(deleteTransaction(selected));
+      if (result !== true) setError({ isError: true, message: result });
+    }
   };
 
   React.useEffect(() => {
@@ -100,6 +104,7 @@ function EnhancedTableToolbar(props) {
       </Toolbar>
       {showForm && numSelected === 1 ? (
         <Form
+          key={selected[0].id}
           formType="Edit"
           formContext={source}
           formTitle="Edit asset"

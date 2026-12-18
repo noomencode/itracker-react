@@ -27,7 +27,8 @@ export const getPortfolioAssets = () => async (dispatch, getState) => {
   };
   try {
     dispatch({ type: PORTFOLIO_LIST_REQUEST });
-    axios.get("/api/assets/getQuotes");
+    //Quotes are updated in the background.
+    axios.get("/api/assets/getQuotes").catch((error) => console.log(error));
     const { data } = await axios.get("/api/portfolio", config);
     dispatch({
       type: PORTFOLIO_LIST_SUCCESS,
@@ -140,6 +141,7 @@ export const editPortfolioAsset = (body) => async (dispatch, getState) => {
       payload: data,
     });
     dispatch(getPortfolioAssets());
+    return true;
   } catch (error) {
     dispatch({
       type: PORTFOLIO_ASSET_EDIT_FAIL,
@@ -148,6 +150,7 @@ export const editPortfolioAsset = (body) => async (dispatch, getState) => {
           ? error.response.data.message
           : error.message,
     });
+    return false;
   }
 };
 

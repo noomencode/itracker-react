@@ -35,7 +35,7 @@ const DataTableToolbar = (props) => {
 
   React.useEffect(() => {
     if (numSelected === 0) {
-      setForm(form.open === false);
+      setForm(initialFormState);
     }
   }, [numSelected]);
 
@@ -48,7 +48,7 @@ const DataTableToolbar = (props) => {
   };
 
   const handleMenuItemClick = (type) => {
-    setForm({ open: !form.open, type: "Add", itemType: type });
+    setForm({ open: true, type: "Add", itemType: type });
     handleMenuClose();
   };
 
@@ -81,6 +81,7 @@ const DataTableToolbar = (props) => {
       if (form.type === "Edit") {
         return (
           <Form
+            key={`${form.type}-${form.itemType}-${selected[0]?.id}`}
             formType="Edit"
             formContext={source}
             formTitle="Edit asset"
@@ -92,6 +93,7 @@ const DataTableToolbar = (props) => {
       } else if (form.type === "Add" && form.itemType === "asset") {
         return (
           <Form
+            key={`${form.type}-${form.itemType}-${selected[0]?.id}`}
             formType="Add"
             formContext={source}
             formTitle={"Add asset"}
@@ -103,6 +105,7 @@ const DataTableToolbar = (props) => {
       } else if (form.type === "Add" && form.itemType === "transactions") {
         return (
           <Form
+            key={`${form.type}-${form.itemType}-${selected[0]?.id}`}
             formType="Add"
             formContext={form.itemType}
             formTitle={"Add transaction"}
@@ -114,6 +117,7 @@ const DataTableToolbar = (props) => {
       } else if (form.type === "Add" && form.itemType === "dividend") {
         return (
           <Form
+            key={`${form.type}-${form.itemType}-${selected[0]?.id}`}
             formType="Add"
             formContext={form.itemType}
             formTitle={"Add dividend"}

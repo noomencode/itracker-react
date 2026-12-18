@@ -25,43 +25,39 @@ const Performance = (props) => {
   //   props.portfolio;
   const { value, expenses, valueWithCrypto, expensesWithCrypto, dividends } =
     props.performance;
+  //Profit from sales, and the purchase cost of what was sold.
+  const realizedProfit = props.performance.realizedProfit || 0;
+  const realizedThisYear = props.performance.realizedProfitThisYear || 0;
+  const soldCost = props.performance.soldCost || 0;
   const [showCrypto, setShowCrypto] = useState(false);
   const theme = useTheme();
 
   const history = props.history;
   // FIND LAST OF EVERY YEAR AND TAKE DIVIDENDS AND SUM IT ALL
-  const profit = showCrypto
-    ? (valueWithCrypto - expensesWithCrypto).toFixed(2)
-    : (value - expenses).toFixed(2);
-  const portfolioYield = showCrypto
-    ? (
-        ((valueWithCrypto - expensesWithCrypto) / expensesWithCrypto) *
-        100
-      ).toFixed(2)
-    : (((value - expenses) / expenses) * 100).toFixed(2);
+  const shownValue = showCrypto ? valueWithCrypto : value;
+  const shownExpenses = showCrypto ? expensesWithCrypto : expenses;
+  const profit = (shownValue - shownExpenses + realizedProfit).toFixed(2);
+  //Compared to everything invested, including what was sold.
+  const portfolioYield = (
+    (profit / (shownExpenses + soldCost || 1)) *
+    100
+  ).toFixed(2);
   // const lastHistory = history[history.length - 2];
   const currentYear = new Date().getFullYear();
   const lastYearHistory = history
-    .filter((h) => h.year === currentYear - 1)
+    ?.filter((h) => h.year === currentYear - 1)
     .slice(-1)[0];
   //Annual yield calculation taken from https://taavi.golive.ee/investori-kasiraamat/kuidas-arvutada-tootlust/
-  const annualYield = history?.length
-    ? showCrypto
+  const yearBase = lastYearHistory
+    ? lastYearHistory.worth + (shownExpenses - lastYearHistory.expenses)
+    : 0;
+  const annualYield =
+    lastYearHistory && yearBase
       ? (
-          ((valueWithCrypto -
-            (lastYearHistory.worth +
-              (expensesWithCrypto - lastYearHistory.expenses))) /
-            (lastYearHistory.worth +
-              (expensesWithCrypto - lastYearHistory.expenses))) *
+          ((shownValue + realizedThisYear - yearBase) / yearBase) *
           100
         ).toFixed(2)
-      : (
-          ((value -
-            (lastYearHistory.worth + (expenses - lastYearHistory.expenses))) /
-            (lastYearHistory.worth + (expenses - lastYearHistory.expenses))) *
-          100
-        ).toFixed(2)
-    : "N/A";
+      : "N/A";
 
   return (
     <Box sx={{ margin: "5px" }}>
@@ -170,7 +166,7 @@ const Performance = (props) => {
             </ListItemIcon>
             <ListItemText
               primary={"Annual yield"}
-              secondary={`${annualYield} %`}
+              secondary={annualYield === "N/A" ? annualYield : `${annualYield} %`}
               primaryTypographyProps={{ variant: "h6" }}
               secondaryTypographyProps={{ variant: "h5" }}
             ></ListItemText>
@@ -190,6 +186,25 @@ const Performance = (props) => {
             <ListItemText
               primary={"Total dividends"}
               secondary={`${dividends} EUR`}
+              primaryTypographyProps={{ variant: "h6" }}
+              secondaryTypographyProps={{ variant: "h5" }}
+            ></ListItemText>
+          </ListItem>
+        </Grid>
+        <Grid item lg={6} xs={6}>
+          <ListItem disablePadding>
+            <ListItemIcon>
+              <MonetizationOnIcon
+                sx={
+                  realizedProfit >= 0
+                    ? { color: "secondary.main" }
+                    : { color: "error.main" }
+                }
+              />
+            </ListItemIcon>
+            <ListItemText
+              primary={"Profit from sales"}
+              secondary={`${realizedProfit.toFixed(2)} EUR`}
               primaryTypographyProps={{ variant: "h6" }}
               secondaryTypographyProps={{ variant: "h5" }}
             ></ListItemText>

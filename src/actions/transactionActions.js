@@ -13,6 +13,10 @@ import {
   TRANSACTION_DELETE_SUCCESS,
 } from "../constants/transactionConstants";
 import axios from "axios";
+import { getPortfolioAssets } from "./portfolioActions";
+
+const errorMessage = (error) =>
+  error.response?.data?.message || error.message || "Something went wrong";
 
 export const createTransaction = (body) => async (dispatch, getState) => {
   const {
@@ -41,8 +45,13 @@ export const createTransaction = (body) => async (dispatch, getState) => {
       config
     );
     dispatch({ type: TRANSACTION_ADD_SUCCESS, payload: transaction });
+    //The server changes the holding too.
+    dispatch(getPortfolioAssets());
+    return true;
   } catch (error) {
     dispatch({ type: TRANSACTION_ADD_FAIL });
+    //Message is shown in the form.
+    return errorMessage(error);
   }
 };
 
@@ -96,14 +105,14 @@ export const editTransaction = (body) => async (dispatch, getState) => {
       payload: data,
     });
     dispatch(getTransactions());
+    dispatch(getPortfolioAssets());
+    return true;
   } catch (error) {
     dispatch({
       type: TRANSACTION_EDIT_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
+      payload: errorMessage(error),
     });
+    return errorMessage(error);
   }
 };
 
@@ -130,13 +139,13 @@ export const deleteTransaction = (selected) => async (dispatch, getState) => {
       payload: data,
     });
     dispatch(getTransactions());
+    dispatch(getPortfolioAssets());
+    return true;
   } catch (error) {
     dispatch({
       type: TRANSACTION_DELETE_FAIL,
-      payload:
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message,
+      payload: errorMessage(error),
     });
+    return errorMessage(error);
   }
 };

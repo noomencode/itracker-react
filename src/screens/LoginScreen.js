@@ -14,12 +14,12 @@ import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { login, logOut } from "../actions/userActions";
-import Loading from "../components/Loading";
+import Message from "../components/Message";
 import ScaleLoader from "react-spinners/ScaleLoader";
 import { useTheme } from "@mui/material/styles";
 
 export default function SignIn() {
-  const { userInfo, loading } = useSelector((state) => state.userLogin);
+  const { userInfo, loading, error } = useSelector((state) => state.userLogin);
   const { isAuthenticated } = userInfo;
   const theme = useTheme();
   const dispatch = useDispatch();
@@ -99,7 +99,7 @@ export default function SignIn() {
           <Typography component="h1" variant="h5">
             Sign in
           </Typography>
-
+          {error ? <Message severity="error" message={error} /> : null}
           <Box
             component="form"
             onSubmit={handleSubmit}

@@ -112,6 +112,9 @@ const CellMap = {
   number: NumberCell,
 };
 
+//Placeholders shown in the table must not end up in the edit form.
+const editableValue = (value) => (value === "N/A" ? "" : value);
+
 export default function WatchlistTable(props) {
   const { rows } = props;
   const [order, setOrder] = React.useState("desc");
@@ -135,8 +138,8 @@ export default function WatchlistTable(props) {
           ticker: n.ticker,
           id: n.id,
           customType: n.customType,
-          targetPrice: n.targetPrice,
-          comment: n.comment,
+          targetPrice: editableValue(n.targetPrice),
+          comment: editableValue(n.comment),
         };
       });
       setSelected(newSelecteds);
@@ -148,7 +151,7 @@ export default function WatchlistTable(props) {
   const handleClick = (event, row) => {
     const { name, ticker, id, customType, targetPrice, comment } = row;
     const selectedIndex = selected.findIndex((r) => {
-      return r.name === name;
+      return r.id === id;
     });
     let newSelected = [];
 
@@ -158,8 +161,8 @@ export default function WatchlistTable(props) {
         ticker: ticker,
         id: id,
         customType: customType,
-        targetPrice: targetPrice,
-        comment: comment,
+        targetPrice: editableValue(targetPrice),
+        comment: editableValue(comment),
       });
     } else if (selectedIndex === 0) {
       newSelected = newSelected.concat(selected.slice(1));
@@ -183,8 +186,7 @@ export default function WatchlistTable(props) {
     setPage(0);
   };
 
-  const isSelected = (name) =>
-    selected.findIndex((r) => r.name === name) !== -1;
+  const isSelected = (id) => selected.findIndex((r) => r.id === id) !== -1;
 
   // Avoid a layout jump when reaching the last page with empty rows.
   const emptyRows =
@@ -214,7 +216,7 @@ export default function WatchlistTable(props) {
               .sort(getComparator(order, orderBy))
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map((row, index) => {
-                const isItemSelected = isSelected(row.name);
+                const isItemSelected = isSelected(row.id);
                 const labelId = `enhanced-table-checkbox-${index}`;
 
                 return (

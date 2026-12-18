@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Typography } from "@mui/material";
 import Watchlist from "../components/Watchlist/Watchlist";
+import Loading from "../components/Loading";
 import { getWatchlistAssets } from "../actions/watchlistActions";
 import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
@@ -15,7 +16,13 @@ const WatchlistScreen = () => {
     dispatch(getWatchlistAssets());
   }, [dispatch]);
 
-  const { watchlistAssets } = useSelector((state) => state.watchlist);
+  const { watchlistAssets, loading } = useSelector((state) => state.watchlist);
+
+  //Table is removed while loading, so that selection is cleared after changes.
+  if (loading) {
+    return <Loading />;
+  }
+
   return (
     <Box sx={{ margin: 2 }}>
       {/* <Grid container spacing={1}>

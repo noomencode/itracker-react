@@ -29,9 +29,9 @@ const DailyPortfolioPerformance = (props) => {
   const updatedDate = `${year}-${month}-${day} ${hours}:${minutes}`;
 
   const dailyChangeAmount = performance.value - performance.valuePreviousClose;
-  const dailyChangePercent =
-    (performance.value - performance.valuePreviousClose) /
-    performance.valuePreviousClose;
+  const dailyChangePercent = performance.valuePreviousClose
+    ? dailyChangeAmount / performance.valuePreviousClose
+    : 0;
   return (
     <Box sx={{ margin: "5px", mt: 0 }}>
       {/* <Card> */}

@@ -154,7 +154,7 @@ const EnhancedTable = (props) => {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const { dialog } = useSelector((state) => state.assetDialog);
-  const { totalWorth, portfolioUpdated } = useSelector(
+  const { totalWorthWithCrypto } = useSelector(
     (state) => state.portfolio
   );
   // const { assets } = useSelector(
@@ -183,7 +183,7 @@ const EnhancedTable = (props) => {
   const rows = portfolioAssets.map((myAsset) => {
     const { customType, spent, spentInEur, sharesAmount, name, ticker, _id } =
       myAsset;
-    const { price, dailyChange, averageAnalystRating, currency } =
+    const { price, priceInEur, dailyChange, averageAnalystRating, currency } =
       myAsset.asset;
     return {
       name: name,
@@ -202,7 +202,13 @@ const EnhancedTable = (props) => {
       spentInEur: parseFloat(spentInEur),
       sharesAmount: parseFloat(sharesAmount),
       customType: customType,
-      portfolioPercentage: 100,
+      portfolioPercentage: totalWorthWithCrypto
+        ? parseFloat(
+            (((priceInEur * sharesAmount) / totalWorthWithCrypto) * 100).toFixed(
+              0
+            )
+          )
+        : 0,
       averageAnalystRating: averageAnalystRating || "N/A",
       currency: currency,
       id: _id,
@@ -247,7 +253,7 @@ const EnhancedTable = (props) => {
       customType,
     } = row;
     const selectedIndex = selected.findIndex((r) => {
-      return r.name === name;
+      return r.id === id;
     });
     let newSelected = [];
 
@@ -285,8 +291,7 @@ const EnhancedTable = (props) => {
     setPage(0);
   };
 
-  const isSelected = (name) =>
-    selected.findIndex((r) => r.name === name) !== -1;
+  const isSelected = (id) => selected.findIndex((r) => r.id === id) !== -1;
 
   const TitleCell = ({ row, labelId, value, props, chipProps }) => (
     <TableCell
@@ -302,6 +307,11 @@ const EnhancedTable = (props) => {
 
   const NumberCell = ({ row, value, props, chipProps }) => {
     const percentage = "%";
+    //For example profit % can't be calculated if nothing was spent.
+    const isMissing =
+      typeof value === "number"
+        ? !Number.isFinite(value)
+        : value === "NaN";
     let currency = row.currency;
     if (currency === "SEK" || currency === "EUR") {
       currency = "€";
@@ -314,7 +324,9 @@ const EnhancedTable = (props) => {
         <Chip
           {...chipProps}
           label={
-            props.labeltype === "percentage"
+            isMissing
+              ? "N/A"
+              : props.labeltype === "percentage"
               ? `${value} ${percentage}`
               : props.labeltype === "currency"
               ? `${value} ${currency}`
@@ -374,7 +386,7 @@ const EnhancedTable = (props) => {
               .sort(getComparator(order, orderBy))
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map((row, index) => {
-                const isItemSelected = isSelected(row.name);
+                const isItemSelected = isSelected(row.id);
                 const labelId = `enhanced-table-checkbox-${index}`;
                 return (
                   <TableRow
@@ -382,7 +394,7 @@ const EnhancedTable = (props) => {
                     role="checkbox"
                     aria-checked={isItemSelected}
                     tabIndex={-1}
-                    key={row.name}
+                    key={row.id}
                     selected={isItemSelected}
                     sx={{
                       background: theme.palette.customGradientBackground,
@@ -399,20 +411,15 @@ const EnhancedTable = (props) => {
                       />
                     </TableCell>
                     {cells.map((cell) => {
-                      if (row[cell.id]) {
+                      if (row[cell.id] !== undefined) {
                         const Cell = CellMap[cell.type];
-                        let value = row[cell.id];
+                        const value = row[cell.id];
                         const props = { ...cell.cellProps };
                         if (cell.type === "importantNumber") {
                           props.type = cell.type;
                         }
                         if (cell.labeltype) {
                           props.labeltype = cell.labeltype;
-                        }
-                        if (cell.id === "portfolioPercentage") {
-                          value = `${parseFloat(
-                            (row.worth / totalWorth) * 100
-                          ).toFixed(0)}`;
                         }
                         return (
                           <Cell

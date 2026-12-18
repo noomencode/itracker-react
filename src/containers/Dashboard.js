@@ -80,7 +80,16 @@ const Dashboard = () => {
     type: CUDtype,
   } = useSelector((state) => state.portfolioAssetCUD);
   // const portfolio = useSelector((state) => state.portfolio);
-  const { performance } = portfolioAssets?.length ? portfolioAssets[0] : {};
+  //New portfolios do not have performance calculated yet.
+  const performance = {
+    value: 0,
+    valuePreviousClose: 0,
+    expenses: 0,
+    dividends: 0,
+    valueWithCrypto: 0,
+    expensesWithCrypto: 0,
+    ...portfolioAssets?.[0]?.performance,
+  };
   const { history } = portfolioAssets?.length ? portfolioAssets[0] : [];
   const { goals } = portfolioAssets?.length ? portfolioAssets[0] : [];
 
@@ -89,14 +98,13 @@ const Dashboard = () => {
   } else if (
     loading ||
     topAssetLoading ||
-    !portfolioAssets?.length ||
-    !topAssets?.length
+    !portfolioAssets?.length
   ) {
     return <Loading open={loading} />;
   } else {
     return (
       <>
-        {topAssets.length ? <StockScroller topAssets={topAssets} /> : null}
+        {topAssets?.length ? <StockScroller topAssets={topAssets} /> : null}
         <Box sx={{ margin: 2 }}>
           <Grid container spacing={1}>
             <Grid item lg={9} xs={12} order={{ xs: 2, lg: 1 }}>

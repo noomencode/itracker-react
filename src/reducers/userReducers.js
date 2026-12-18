@@ -32,7 +32,7 @@ export const userLoginReducer = (
 export const changePwReducer = (state = { changePwRequest: {} }, action) => {
   switch (action.type) {
     case USER_CHANGEPW_REQUEST:
-      return { ...state, loading: true };
+      return { changePwRequest: {}, loading: true };
     case USER_CHANGEPW_SUCCESS:
       return {
         loading: false,
