@@ -66,7 +66,8 @@ export default function AssetDialog({ ticker }) {
     name,
     sharesAmount,
     spent,
-    profit: realizedProfit,
+    profit: dividends,
+    realizedProfit,
   } = selectedAsset[0];
   const {
     price,
@@ -86,7 +87,9 @@ export default function AssetDialog({ ticker }) {
   //Prices of SEK assets are converted to EUR by the server.
   const currency =
     !assetCurrency || assetCurrency === "SEK" ? "EUR" : assetCurrency;
-  const avgPurchasePrice = (spent / sharesAmount).toFixed(6);
+  const avgPurchasePrice = sharesAmount
+    ? (spent / sharesAmount).toFixed(6)
+    : "N/A";
 
   const handleClose = () => {
     dispatch(handleAssetDialog(false, ticker));
@@ -187,8 +190,13 @@ export default function AssetDialog({ ticker }) {
                     icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
                   />
                   <Item
-                    title="Realized profit"
-                    value={`${realizedProfit || 0} ${currency}`}
+                    title="Profit from sales"
+                    value={`${realizedProfit || 0} EUR`}
+                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
+                  />
+                  <Item
+                    title="Dividends received"
+                    value={`${dividends || 0} EUR`}
                     icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
                   />
                 </Grid>

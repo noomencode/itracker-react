@@ -198,51 +198,14 @@ const Form = (props) => {
     };
   };
 
+  //The server changes the holding and calculates profit from sales.
   const dataForNewTransaction = () => {
-    const { type, transactionAmount, transactionExpense } = formValues;
-    const { sharesAmount, spent } = selectedItem[0];
-    //Older holdings may miss the amount in EUR, estimate it from today's rate.
-    const spentInEur = Number.isFinite(parseFloat(selectedItem[0].spentInEur))
-      ? selectedItem[0].spentInEur
-      : currency === "USD"
-      ? spent * currencyRate
-      : spent;
-
-    //Determines whether to add or deduct
-    const multiplier = type === "Buy" ? 1 : -1;
-    const newAmount = (
-      parseFloat(sharesAmount) +
-      multiplier * parseFloat(transactionAmount)
-    ).toFixed(2);
-
+    const { transactionExpense } = formValues;
     const transactionExpenseInEur =
       currency === "USD"
         ? transactionExpense * currencyRate
         : transactionExpense;
-
-    const newSpent = (
-      parseFloat(spent) +
-      multiplier * parseFloat(transactionExpense)
-    ).toFixed(2);
-    const newSpentInEur = (
-      parseFloat(spentInEur) +
-      multiplier * parseFloat(transactionExpenseInEur)
-    ).toFixed(2);
-
-    const price = (
-      parseFloat(transactionExpense) / parseFloat(transactionAmount)
-    ).toFixed(2);
-
-    const transactionBody = {
-      ...formValues,
-      sharesAmount: newAmount,
-      spent: newSpent,
-      transactionExpenseInEur,
-      spentInEur: newSpentInEur,
-      price,
-    };
-
-    return transactionBody;
+    return { ...formValues, transactionExpenseInEur };
   };
 
   console.log("formvalues", formValues);
@@ -285,8 +248,12 @@ const Form = (props) => {
       if (formContext === "watchlist") dispatch(editWatchlistAsset(body));
       else if (formContext === "portfolio")
         dispatch(editPortfolioAsset(dataWithSpentInEur(body)));
-      else if (formContext === "transactions")
-        dispatch(editTransaction(dataForEditedTransaction(body)));
+      else if (formContext === "transactions") {
+        const result = await dispatch(
+          editTransaction(dataForEditedTransaction(body))
+        );
+        if (result !== true) showError(result);
+      }
     } else if (
       formType === "Add" &&
       selectedItem?.length === 1 &&
@@ -295,12 +262,8 @@ const Form = (props) => {
       //Need some function that creates data for this and need two dispatches..
       const transactionsBody = dataForNewTransaction();
       console.log("submitting new transaction", parseData(transactionsBody));
-      const isCreated = await dispatch(createTransaction(transactionsBody));
-      //Holdings must not change if transaction was not saved.
-      if (!isCreated) return showError("Transaction was not saved.");
-      const isUpdated = await dispatch(editPortfolioAsset(transactionsBody));
-      if (!isUpdated)
-        showError("Transaction was saved, but the holding was not updated.");
+      const result = await dispatch(createTransaction(transactionsBody));
+      if (result !== true) showError(`Transaction was not saved: ${result}`);
     } else if (
       formType === "Add" &&
       selectedItem?.length === 1 &&
@@ -309,11 +272,8 @@ const Form = (props) => {
       //dispatch addDividend here / first add dividend to transactions, then to asset, pretty much like transaction works.
       const dividendBody = dataForDividend();
       console.log("submitting dividend", dividendBody);
-      const isCreated = await dispatch(createTransaction(dividendBody));
-      if (!isCreated) return showError("Dividend was not saved.");
-      const isUpdated = await dispatch(editPortfolioAsset(dividendBody));
-      if (!isUpdated)
-        showError("Dividend was saved, but the holding was not updated.");
+      const result = await dispatch(createTransaction(dividendBody));
+      if (result !== true) showError(`Dividend was not saved: ${result}`);
     } else if (formType === "Add") {
       console.log("submitting add", body);
       dispatch(createAsset(dataWithSpentInEur(body), formContext));
