@@ -141,6 +141,7 @@ export const editPortfolioAsset = (body) => async (dispatch, getState) => {
       payload: data,
     });
     dispatch(getPortfolioAssets());
+    return true;
   } catch (error) {
     dispatch({
       type: PORTFOLIO_ASSET_EDIT_FAIL,
@@ -149,6 +150,7 @@ export const editPortfolioAsset = (body) => async (dispatch, getState) => {
           ? error.response.data.message
           : error.message,
     });
+    return false;
   }
 };
 

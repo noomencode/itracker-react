@@ -147,10 +147,18 @@ const Form = (props) => {
     return parsedData;
   };
 
-  const getCurrencyRate = async (value) => {
-    const rate = await axios.get(`/api/assets/currency/EUR=X`);
-    setCurrencyRate(rate.data.price);
+  const getCurrencyRate = async () => {
+    try {
+      const rate = await axios.get(`/api/assets/currency/EUR=X`);
+      setCurrencyRate(rate.data.price);
+      return rate.data.price;
+    } catch (error) {
+      return undefined;
+    }
   };
+
+  const showError = (text) =>
+    setMessage({ show: true, severity: "error", message: text });
 
   //Calculated on submit, because currency may be unknown while typing.
   const dataWithSpentInEur = (body) => {
@@ -239,6 +247,17 @@ const Form = (props) => {
 
     //Check values and if value could be a number, parse it.
     const body = parseData(formValues);
+    setMessage({ show: false, severity: "", message: "" });
+
+    //Amounts in USD are saved in EUR too, that needs the exchange rate.
+    const needsRate =
+      currency === "USD" &&
+      ["portfolio", "transactions"].includes(formContext) &&
+      !currencyRate;
+    if (needsRate && !(await getCurrencyRate())) {
+      showError("Exchange rate is not available, nothing was saved. Please try again later.");
+      return;
+    }
 
     if (formType === "Edit" && selectedItem?.length === 1) {
       console.log("submitting edit", body);
@@ -257,10 +276,10 @@ const Form = (props) => {
       console.log("submitting new transaction", parseData(transactionsBody));
       const isCreated = await dispatch(createTransaction(transactionsBody));
       //Holdings must not change if transaction was not saved.
-      if (!isCreated) return;
-      await new Promise((resolve) =>
-        resolve(dispatch(editPortfolioAsset(transactionsBody)))
-      );
+      if (!isCreated) return showError("Transaction was not saved.");
+      const isUpdated = await dispatch(editPortfolioAsset(transactionsBody));
+      if (!isUpdated)
+        showError("Transaction was saved, but the holding was not updated.");
     } else if (
       formType === "Add" &&
       selectedItem?.length === 1 &&
@@ -270,10 +289,10 @@ const Form = (props) => {
       const dividendBody = dataForDividend();
       console.log("submitting dividend", dividendBody);
       const isCreated = await dispatch(createTransaction(dividendBody));
-      if (!isCreated) return;
-      await new Promise((resolve) =>
-        resolve(dispatch(editPortfolioAsset(dividendBody)))
-      );
+      if (!isCreated) return showError("Dividend was not saved.");
+      const isUpdated = await dispatch(editPortfolioAsset(dividendBody));
+      if (!isUpdated)
+        showError("Dividend was saved, but the holding was not updated.");
     } else if (formType === "Add") {
       console.log("submitting add", body);
       dispatch(createAsset(dataWithSpentInEur(body), formContext));
@@ -442,7 +461,7 @@ const Form = (props) => {
       }}
     >
       {message.show ? (
-        <Message severity={alert.severity} message={alert.message} />
+        <Message severity={message.severity} message={message.message} />
       ) : null}
       <Box
         sx={{
