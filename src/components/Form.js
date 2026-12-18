@@ -200,7 +200,13 @@ const Form = (props) => {
 
   const dataForNewTransaction = () => {
     const { type, transactionAmount, transactionExpense } = formValues;
-    const { sharesAmount, spent, spentInEur } = selectedItem[0];
+    const { sharesAmount, spent } = selectedItem[0];
+    //Older holdings may miss the amount in EUR, estimate it from today's rate.
+    const spentInEur = Number.isFinite(parseFloat(selectedItem[0].spentInEur))
+      ? selectedItem[0].spentInEur
+      : currency === "USD"
+      ? spent * currencyRate
+      : spent;
 
     //Determines whether to add or deduct
     const multiplier = type === "Buy" ? 1 : -1;
@@ -242,8 +248,23 @@ const Form = (props) => {
   console.log("formvalues", formValues);
   console.log("selected", selectedItem);
 
+  //Prevents saving the same thing twice when the button is clicked again.
+  const isSaving = React.useRef(false);
+  const [saving, setSaving] = React.useState(false);
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSaving.current) return;
+    isSaving.current = true;
+    setSaving(true);
+    try {
+      await submit();
+    } finally {
+      isSaving.current = false;
+      setSaving(false);
+    }
+  };
+
+  const submit = async () => {
 
     //Check values and if value could be a number, parse it.
     const body = parseData(formValues);
@@ -521,6 +542,7 @@ const Form = (props) => {
                 },
               }}
               type="submit"
+              disabled={saving}
               color="inherit"
               variant="outlined"
             >
