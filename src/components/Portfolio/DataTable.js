@@ -301,6 +301,11 @@ const EnhancedTable = (props) => {
       currency: currency,
       id: _id,
       isSold: isSoldHolding(myAsset),
+      //Profit % of the sales, compared with what the sold shares cost.
+      saleChange:
+        myAsset.sales?.costInEur > 0
+          ? ((myAsset.sales.profit / myAsset.sales.costInEur) * 100).toFixed(2)
+          : undefined,
     };
   });
   const soldCount = rows.filter((r) => r.isSold).length;
@@ -394,15 +399,32 @@ const EnhancedTable = (props) => {
       padding="normal"
       onClick={(event) => dispatch(handleAssetDialog(true, row.ticker))}
     >
-      <Chip {...chipProps} label={value} />
-      {row.isSold ? (
-        <Chip
-          label="Sold"
-          size="small"
-          variant="outlined"
-          sx={{ ml: 1, height: 20, fontSize: "0.7rem", color: "text.secondary", borderColor: "text.secondary" }}
-        />
-      ) : null}
+      <Chip
+        {...chipProps}
+        label={
+          row.isSold ? (
+            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+              {value}
+              <Box
+                component="span"
+                sx={{
+                  px: 0.75,
+                  border: 1,
+                  borderColor: "text.secondary",
+                  borderRadius: "10px",
+                  fontSize: "0.65rem",
+                  lineHeight: "16px",
+                  color: "text.secondary",
+                }}
+              >
+                Sold
+              </Box>
+            </Box>
+          ) : (
+            value
+          )
+        }
+      />
     </TableCell>
   );
 
@@ -540,8 +562,18 @@ const EnhancedTable = (props) => {
                       }
                       if (row[cell.id] !== undefined) {
                         const Cell = CellMap[cell.type];
-                        const value = row[cell.id];
+                        let value = row[cell.id];
                         const props = { ...cell.cellProps };
+                        //Sold holdings show the profit % of their sales
+                        //instead of today's change.
+                        if (
+                          row.isSold &&
+                          cell.id === "dailyChange" &&
+                          row.saleChange !== undefined
+                        ) {
+                          value = row.saleChange;
+                          props.title = "Profit % at sale";
+                        }
                         if (cell.type === "importantNumber") {
                           props.type = cell.type;
                         }

@@ -62,6 +62,9 @@ const Performance = (props) => {
   const realizedProfit = pick("realizedProfit") ?? 0;
   const dividends = Number(p.dividends) || 0;
   const dividendsThisYear = Number(p.dividendsThisYear) || 0;
+  //Only the shares still held.
+  const openProfit = value - expenses;
+  const openYield = expenses > 0 ? (openProfit / expenses) * 100 : undefined;
 
   return (
     <Box sx={{ margin: "5px" }}>
@@ -95,6 +98,20 @@ const Performance = (props) => {
           value={formatEur(expenses)}
           positive={false}
           help="What you paid for the shares you still hold."
+        />
+        <Figure
+          icon={MonetizationOnIcon}
+          label="Profit of holdings"
+          value={formatEur(openProfit)}
+          positive={openProfit >= 0}
+          help="Current value minus cost of holdings: the profit on the shares you still hold, if sold now. Sales and dividends not included."
+        />
+        <Figure
+          icon={PercentIcon}
+          label="Yield of holdings"
+          value={formatPercent(openYield)}
+          positive={openYield >= 0}
+          help="Profit of holdings compared to their cost."
         />
         <Figure
           icon={MonetizationOnIcon}
