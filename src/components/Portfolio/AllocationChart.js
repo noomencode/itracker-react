@@ -111,6 +111,7 @@ function AllocationChart(props) {
               backgroundColor: theme.palette.primary.main,
             }}
             position={{ x: 0, y: -90 }}
+            formatter={(value) => `${value} %`}
           />
           {generateBar(data)}
           <Legend wrapperStyle={{ fontSize: "0.8em" }} />

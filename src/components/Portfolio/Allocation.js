@@ -15,7 +15,10 @@ const Allocation = (props) => {
     const totalValue = performance.valueWithCrypto;
     const data = [];
 
-    data.name = category;
+    //Shown as the heading of the chart's hover box.
+    data.name =
+      { region: "Region", type: "Type", customType: "Characteristics" }[category] ||
+      category;
     //Sold holdings have no value to allocate.
     portfolioAssets.assets
       .filter((ass) => Number(ass.sharesAmount) > 1e-9)
