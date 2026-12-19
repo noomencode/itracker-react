@@ -90,9 +90,11 @@ const ProfileScreen = () => {
             type="password"
             inputProps={{
               autoComplete: "new-password-a",
+              minLength: 8,
             }}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
+            helperText="At least 8 characters"
             required
             fullWidth
             margin="normal"

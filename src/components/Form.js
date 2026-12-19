@@ -71,6 +71,10 @@ const Form = (props) => {
   const initialCurrency = selectedItem?.[0]?.currency || "";
   const [currency, setCurrency] = React.useState(initialCurrency);
   const [currencyRate, setCurrencyRate] = React.useState(undefined);
+  //Prices of Swedish assets are converted to EUR, so amounts are in EUR too.
+  //London prices are in pence.
+  const displayCurrency =
+    currency === "SEK" ? "EUR" : currency === "GBp" ? "pence (GBp)" : currency;
 
   React.useEffect(() => {
     getCurrencyRate();
@@ -183,9 +187,12 @@ const Form = (props) => {
 
   const dataForDividend = () => {
     const { dividend, dividendDate } = formValues;
+    //In EUR. For other currencies than EUR and USD the server converts it.
+    const inEur = toEur(dividend);
     return {
       ...formValues,
-      profit: dividend,
+      dividend,
+      profit: inEur === undefined ? undefined : parseFloat(inEur.toFixed(2)),
       date: dividendDate,
       type: "Dividend",
     };
@@ -421,7 +428,9 @@ const Form = (props) => {
                 {...TextFieldProps}
                 InputProps={{
                   endAdornment: (
-                    <InputAdornment position="end">{currency}</InputAdornment>
+                    <InputAdornment position="end">
+                      {displayCurrency}
+                    </InputAdornment>
                   ),
                 }}
               />

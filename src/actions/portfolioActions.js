@@ -197,26 +197,6 @@ export const calculatePortfolioPerformance = (data) => async (dispatch) => {
     }
     return acc;
   }, 0);
-  const totalWorthOnPreviousClose = assets.reduce((acc, myAsset) => {
-    if (myAsset.asset.type !== "Cryptocurrency") {
-      let prevPrice;
-      const currentDate = new Date().toISOString().slice(0, 10); // Extract YYYY-MM-DD part
-      if (myAsset.asset.marketState !== "REGULAR") {
-        if (myAsset.asset.regularMarketTime.slice(0, 10) < currentDate) {
-          //If market is CLOSED and the last timestamp is not from today, then give regular price.
-          prevPrice = myAsset.asset.priceInEur;
-        } else {
-          //If market is CLOSED and the last timestamp is from today, then give previous close price.
-          prevPrice = myAsset.asset.regularMarketPreviousCloseInEur;
-        }
-      } else {
-        prevPrice = myAsset.asset.regularMarketPreviousCloseInEur;
-      }
-
-      acc += myAsset.sharesAmount * prevPrice;
-    }
-    return acc;
-  }, 0);
   const totalSpent = assets.reduce((acc, myAsset) => {
     if (myAsset.asset.type !== "Cryptocurrency") {
       acc += myAsset.spentInEur;
@@ -236,7 +216,6 @@ export const calculatePortfolioPerformance = (data) => async (dispatch) => {
       type: CALC_PORTFOLIO,
       payload: {
         totalWorth: totalWorth,
-        totalWorthOnPreviousClose: totalWorthOnPreviousClose,
         totalSpent: totalSpent,
         totalWorthWithCrypto: totalWorthWithCrypto,
         totalSpentWithCrypto: totalSpentWithCrypto,

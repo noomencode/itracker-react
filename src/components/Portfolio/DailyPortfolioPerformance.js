@@ -18,7 +18,13 @@ import PercentIcon from "@mui/icons-material/Percent";
 const DailyPortfolioPerformance = (props) => {
   const { assets, performance } = props;
   const theme = useTheme();
-  const date = new Date(assets[0].updatedAt);
+  //When prices were last fetched, not when the portfolio was recalculated.
+  const priceTimes = assets[0].assets
+    .map((a) => new Date(a.asset?.updatedAt).getTime())
+    .filter(Number.isFinite);
+  const date = new Date(
+    priceTimes.length ? Math.max(...priceTimes) : assets[0].updatedAt
+  );
   // Get individual date components
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0"); // Months are zero-based
@@ -107,7 +113,7 @@ const DailyPortfolioPerformance = (props) => {
         color="text.primary"
         sx={{ display: "flex", justifyContent: "end", mt: 2 }}
       >
-        {`Portfolio last updated:${updatedDate}`}
+        {`Prices updated: ${updatedDate}`}
       </Typography>
       {/* <Divider /> */}
       {/* </Box> */}

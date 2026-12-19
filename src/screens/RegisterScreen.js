@@ -105,6 +105,8 @@ export default function SignUp() {
                 type="password"
                 id="password"
                 autoComplete="new-password"
+                inputProps={{ minLength: 8 }}
+                helperText="At least 8 characters"
               />
             </Grid>
           </Grid>

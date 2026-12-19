@@ -19,21 +19,23 @@ const Goals = (props) => {
   const valueGoal = thisYearGoals?.valueGrowth ?? 0;
   const investmentGoal = thisYearGoals?.investments ?? 0;
 
+  //Calculated on the server: selling does not lower what was invested.
+  const investedThisYear = Number.isFinite(performance.investedThisYear)
+    ? performance.investedThisYear
+    : performance.expenses - lastYearHistory.expenses;
+
   const goalProgress = (change, goal) => (goal ? (change / goal) * 100 : 0);
   const valueGoalProgress = goalProgress(
     performance.value - lastYearHistory.worth,
     valueGoal
   );
-  const investmentGoalProgress = goalProgress(
-    performance.expenses - lastYearHistory.expenses,
-    investmentGoal
-  );
+  const investmentGoalProgress = goalProgress(investedThisYear, investmentGoal);
   const valueGoalString = `${(
     performance.value - lastYearHistory.worth
   ).toFixed(2)} € / ${valueGoal} €`;
-  const investmentGoalString = `${(
-    performance.expenses - lastYearHistory.expenses
-  ).toFixed(2)} € / ${investmentGoal} €`;
+  const investmentGoalString = `${investedThisYear.toFixed(
+    2
+  )} € / ${investmentGoal} €`;
 
   function LinearProgressWithLabel({ value, goalType }) {
     const isValueGoal = goalType === "value";
