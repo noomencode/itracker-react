@@ -1,8 +1,10 @@
 import { Box, Typography, Divider, Button } from "@mui/material";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
+import FileUploadIcon from "@mui/icons-material/FileUpload";
+import ImportDialog from "./ImportDialog";
 import TransactionsTable from "./TransactionsTable";
 import YearlySummary from "./YearlySummary";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getTransactions } from "../../actions/transactionActions";
 import {
@@ -13,6 +15,7 @@ import {
 const TransactionsList = () => {
   const dispatch = useDispatch();
   const { transactions } = useSelector((state) => state.transactionsList);
+  const [isImporting, setIsImporting] = useState(false);
   let rows;
 
   if (transactions?.length) {
@@ -74,6 +77,14 @@ const TransactionsList = () => {
           >
             Transactions
           </Typography>
+          <Button
+            size="small"
+            color="secondary"
+            startIcon={<FileUploadIcon />}
+            onClick={() => setIsImporting(true)}
+          >
+            Import CSV
+          </Button>
           {transactions?.length ? (
             <Button
               size="small"
@@ -86,6 +97,7 @@ const TransactionsList = () => {
           ) : null}
         </Box>
         <Divider />
+        <ImportDialog open={isImporting} onClose={() => setIsImporting(false)} />
         <YearlySummary transactions={transactions} />
         {rows?.length ? <TransactionsTable rows={rows} /> : null}
       </Box>
