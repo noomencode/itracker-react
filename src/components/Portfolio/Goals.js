@@ -1,5 +1,17 @@
 import React, { useState } from "react";
-import { Box, Divider, Typography, CardContent } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Divider,
+  InputAdornment,
+  TextField,
+  Typography,
+  CardContent,
+} from "@mui/material";
+import axios from "axios";
+import { useDispatch, useSelector } from "react-redux";
+import { getPortfolioAssets } from "../../actions/portfolioActions";
 import KeyboardDoubleArrowDownIcon from "@mui/icons-material/KeyboardDoubleArrowDown";
 import KeyboardDoubleArrowUpIcon from "@mui/icons-material/KeyboardDoubleArrowUp";
 import AllocationChart from "./AllocationChart";
@@ -8,6 +20,12 @@ import LinearProgress from "@mui/material/LinearProgress";
 
 const Goals = (props) => {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ investments: "", valueGrowth: "" });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const dispatch = useDispatch();
+  const { userInfo } = useSelector((state) => state.userLogin);
   const theme = useTheme();
   const { performance, history, goals } = props;
   const currentYear = new Date().getFullYear();
@@ -16,6 +34,45 @@ const Goals = (props) => {
   const lastYearHistory = history
     ?.filter((h) => h.year === currentYear - 1)
     .slice(-1)[0] ?? { worth: 0, expenses: 0 };
+  const startEditing = () => {
+    setForm({
+      investments: thisYearGoals?.investments ?? "",
+      valueGrowth: thisYearGoals?.valueGrowth ?? "",
+    });
+    setError("");
+    setOpen(true);
+    setEditing(true);
+  };
+
+  //The getting-started checklist opens the form.
+  React.useEffect(() => {
+    const openForm = () => startEditing();
+    window.addEventListener("open-goals", openForm);
+    return () => window.removeEventListener("open-goals", openForm);
+  });
+
+  const saveGoals = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await axios.post(
+        "/api/portfolio/goals",
+        {
+          year: currentYear,
+          investments: form.investments,
+          valueGrowth: form.valueGrowth,
+        },
+        { headers: { Authorization: `Bearer ${userInfo?.token}` } }
+      );
+      setEditing(false);
+      dispatch(getPortfolioAssets({ silent: true }));
+    } catch (e) {
+      setError(e.response?.data?.message || e.message);
+    }
+    setSaving(false);
+  };
+
   const valueGoal = thisYearGoals?.valueGrowth ?? 0;
   const investmentGoal = thisYearGoals?.investments ?? 0;
 
@@ -104,12 +161,67 @@ const Goals = (props) => {
         </Typography>
       </CardContent>
 
-      {open && !thisYearGoals ? (
-        <Typography variant="h6" sx={{ p: 2 }}>
-          {`No goals set for ${currentYear}`}
-        </Typography>
+      {open && editing ? (
+        <Box
+          component="form"
+          onSubmit={saveGoals}
+          sx={{
+            background: theme.palette.customGradientBackground,
+            p: 2,
+            mb: "5px",
+            borderRadius: "5px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+          }}
+        >
+          <Typography variant="h6">{`Goals for ${currentYear}`}</Typography>
+          <TextField
+            label="Money to invest this year"
+            type="number"
+            size="small"
+            color="secondary"
+            required
+            value={form.investments}
+            onChange={(e) => setForm({ ...form, investments: e.target.value })}
+            helperText="Purchases this year, after taking out what was sold."
+            inputProps={{ min: 0, step: "any", inputMode: "decimal" }}
+            InputProps={{ endAdornment: <InputAdornment position="end">€</InputAdornment> }}
+          />
+          <TextField
+            label="Value growth this year"
+            type="number"
+            size="small"
+            color="secondary"
+            required
+            value={form.valueGrowth}
+            onChange={(e) => setForm({ ...form, valueGrowth: e.target.value })}
+            helperText={`How much the portfolio should be worth more than at the end of ${currentYear - 1}, new money included.`}
+            inputProps={{ step: "any", inputMode: "decimal" }}
+            InputProps={{ endAdornment: <InputAdornment position="end">€</InputAdornment> }}
+          />
+          {error ? <Alert severity="error">{error}</Alert> : null}
+          <Box sx={{ display: "flex", gap: 1 }}>
+            <Button type="submit" variant="contained" color="secondary" disabled={saving}>
+              Save goals
+            </Button>
+            <Button color="secondary" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </Box>
+        </Box>
       ) : null}
-      {open && thisYearGoals ? (
+      {open && !editing && !thisYearGoals ? (
+        <Box sx={{ p: 2 }}>
+          <Typography variant="body2" color="text.secondary" gutterBottom>
+            {`No goals set for ${currentYear}. Set how much you want to invest and how much your portfolio should grow, and follow your progress here.`}
+          </Typography>
+          <Button variant="outlined" color="secondary" size="small" onClick={startEditing}>
+            {`Set goals for ${currentYear}`}
+          </Button>
+        </Box>
+      ) : null}
+      {open && !editing && thisYearGoals ? (
         <Box
           sx={{
             background: theme.palette.customGradientBackground,
@@ -130,6 +242,9 @@ const Goals = (props) => {
             value={investmentGoalProgress}
             goalType="investment"
           />
+          <Button size="small" color="secondary" sx={{ px: 0 }} onClick={startEditing}>
+            Edit goals
+          </Button>
         </Box>
       ) : null}
       {/* </Card> */}

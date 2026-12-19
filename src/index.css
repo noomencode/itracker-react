@@ -1,3 +1,9 @@
+/* Space for the scrollbar is always kept, so pages do not shift sideways
+   when a scrollbar appears or goes. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',

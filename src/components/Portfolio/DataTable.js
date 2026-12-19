@@ -18,6 +18,51 @@ import EnhancedTableHead from "../EnhancedTableHead";
 import DataTableToolbar from "./DataTableToolbar";
 import SmallChip from "../SmallChip";
 import { formatPrice } from "../../utilities/formatPrice";
+import TableFilters from "../TableFilters";
+import {
+  applyTableFilters,
+  emptyFilters,
+  isFiltered,
+  optionsFrom,
+} from "../../utilities/tableFilters";
+
+//Holdings with no shares left: everything was sold.
+const isSoldHolding = (holding) => !(Number(holding.sharesAmount) > 1e-9);
+//Columns that only mean something for shares still owned.
+const OPEN_ONLY = [
+  "profit",
+  "profitEUR",
+  "worth",
+  "costEUR",
+  "avgPurchasePrice",
+  "portfolioPercentage",
+];
+const SHOW_SOLD_KEY = "showSoldHoldings";
+
+const FILTERS = {
+  searchFields: ["name", "ticker"],
+  facets: [
+    {
+      id: "type",
+      label: "Type",
+      options: (rows) => optionsFrom(rows, "customType"),
+      test: (row, value) => row.customType === value,
+    },
+    {
+      id: "result",
+      label: "Result",
+      options: () => [
+        { value: "profit", label: "In profit" },
+        { value: "loss", label: "In loss" },
+      ],
+      //Sold holdings by what they made, the others by their open profit.
+      test: (row, value) => {
+        const result = row.isSold ? row.totalReturn : row.profitEUR;
+        return value === "profit" ? result > 0 : result < 0;
+      },
+    },
+  ],
+};
 
 //Symbol shown after amounts in the asset's own currency. Prices of Swedish
 //assets are converted to EUR when they are fetched.
@@ -173,6 +218,22 @@ const EnhancedTable = (props) => {
   const [cells, setCells] = useState(headCells);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(25);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filters, setFilters] = useState(emptyFilters);
+  const changeFilters = (value) => {
+    setFilters(value);
+    setSelected([]);
+    setPage(0);
+  };
+  const [showSold, setShowSold] = useState(
+    () => localStorage.getItem(SHOW_SOLD_KEY) === "true"
+  );
+  const handleShowSold = (value) => {
+    localStorage.setItem(SHOW_SOLD_KEY, String(value));
+    setShowSold(value);
+    setSelected([]);
+    setPage(0);
+  };
   const { dialog } = useSelector((state) => state.assetDialog);
   const { totalWorthWithCrypto } = useSelector(
     (state) => state.portfolio
@@ -239,8 +300,13 @@ const EnhancedTable = (props) => {
       averageAnalystRating: averageAnalystRating || "N/A",
       currency: currency,
       id: _id,
+      isSold: isSoldHolding(myAsset),
     };
   });
+  const soldCount = rows.filter((r) => r.isSold).length;
+  //Sold holdings are hidden unless asked for, and listed after the open ones.
+  const listedRows = showSold ? rows : rows.filter((r) => !r.isSold);
+  const visibleRows = applyTableFilters(listedRows, filters, FILTERS);
 
   const handleRequestSort = (event, property) => {
     const isAsc = orderBy === property && order === "asc";
@@ -250,7 +316,7 @@ const EnhancedTable = (props) => {
 
   const handleSelectAllClick = (event) => {
     if (event.target.checked) {
-      const newSelecteds = rows.map((n) => {
+      const newSelecteds = visibleRows.map((n) => {
         return {
           name: n.name,
           ticker: n.ticker,
@@ -329,6 +395,14 @@ const EnhancedTable = (props) => {
       onClick={(event) => dispatch(handleAssetDialog(true, row.ticker))}
     >
       <Chip {...chipProps} label={value} />
+      {row.isSold ? (
+        <Chip
+          label="Sold"
+          size="small"
+          variant="outlined"
+          sx={{ ml: 1, height: 20, fontSize: "0.7rem", color: "text.secondary", borderColor: "text.secondary" }}
+        />
+      ) : null}
     </TableCell>
   );
 
@@ -387,6 +461,20 @@ const EnhancedTable = (props) => {
         selected={selected}
         handleLayout={handleLayout}
         source={"portfolio"}
+        soldCount={soldCount}
+        showSold={showSold}
+        handleShowSold={handleShowSold}
+        onToggleFilter={() => setFilterOpen(!filterOpen)}
+        filterActive={filterOpen || isFiltered(filters)}
+      />
+      <TableFilters
+        open={filterOpen}
+        config={FILTERS}
+        rows={listedRows}
+        filters={filters}
+        onChange={changeFilters}
+        shown={visibleRows.length}
+        total={listedRows.length}
       />
       <TableContainer
       // sx={{
@@ -400,13 +488,14 @@ const EnhancedTable = (props) => {
             orderBy={orderBy}
             onSelectAllClick={handleSelectAllClick}
             onRequestSort={handleRequestSort}
-            rowCount={rows.length}
+            rowCount={visibleRows.length}
             headCells={cells}
           />
           <TableBody>
-            {rows
-              .slice()
-              .sort(getComparator(order, orderBy))
+            {[
+              ...visibleRows.filter((r) => !r.isSold).sort(getComparator(order, orderBy)),
+              ...visibleRows.filter((r) => r.isSold).sort(getComparator(order, orderBy)),
+            ]
               .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
               .map((row, index) => {
                 const isItemSelected = isSelected(row.id);
@@ -419,9 +508,17 @@ const EnhancedTable = (props) => {
                     tabIndex={-1}
                     key={row.id}
                     selected={isItemSelected}
-                    sx={{
-                      background: theme.palette.customGradientBackground,
-                    }}
+                    sx={
+                      row.isSold
+                        ? {
+                            opacity: 0.6,
+                            background: "transparent",
+                            "& td:first-of-type": {
+                              borderLeft: "3px dashed rgba(178, 186, 194, 0.5)",
+                            },
+                          }
+                        : { background: theme.palette.customGradientBackground }
+                    }
                   >
                     <TableCell padding="checkbox" sx={{ padding: 0 }}>
                       <Checkbox
@@ -434,6 +531,13 @@ const EnhancedTable = (props) => {
                       />
                     </TableCell>
                     {cells.map((cell) => {
+                      if (row.isSold && OPEN_ONLY.includes(cell.id)) {
+                        return (
+                          <TableCell key={cell.id} {...cell.cellProps} align="right" sx={{ padding: { xs: 0, lg: 2 } }}>
+                            <Chip label="—" variant="outlined" sx={{ width: "100%", borderRadius: "5px", borderStyle: "dashed" }} />
+                          </TableCell>
+                        );
+                      }
                       if (row[cell.id] !== undefined) {
                         const Cell = CellMap[cell.type];
                         const value = row[cell.id];
@@ -474,7 +578,7 @@ const EnhancedTable = (props) => {
       <TablePagination
         rowsPerPageOptions={[5, 10, 25]}
         component="div"
-        count={rows.length}
+        count={visibleRows.length}
         rowsPerPage={rowsPerPage}
         page={page}
         onPageChange={handleChangePage}

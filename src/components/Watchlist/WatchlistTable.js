@@ -8,9 +8,38 @@ import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 import Checkbox from "@mui/material/Checkbox";
 import EnhancedTableToolbar from "../EnhancedTableToolbar";
+import TableFilters from "../TableFilters";
+import {
+  applyTableFilters,
+  emptyFilters,
+  isFiltered,
+  optionsFrom,
+} from "../../utilities/tableFilters";
+
 import EnhancedTableHead from "../EnhancedTableHead";
 import { getComparator } from "../../utilities/sortingFunctions";
 import { useTheme } from "@mui/material/styles";
+
+const FILTERS = {
+  searchFields: ["name", "ticker", "comment"],
+  searchLabel: "Search by name, ticker or comment",
+  facets: [
+    {
+      id: "type",
+      label: "Type",
+      options: (rows) => optionsFrom(rows, "customType"),
+      test: (row, value) => row.customType === value,
+    },
+    {
+      id: "target",
+      label: "Target",
+      options: () => [{ value: "reached", label: "At or below target" }],
+      test: (row) =>
+        Number.isFinite(parseFloat(row.targetPrice)) &&
+        parseFloat(row.price) <= parseFloat(row.targetPrice),
+    },
+  ],
+};
 
 const headCells = [
   {
@@ -116,7 +145,10 @@ const CellMap = {
 const editableValue = (value) => (value === "N/A" ? "" : value);
 
 export default function WatchlistTable(props) {
-  const { rows } = props;
+  const { rows: allRows } = props;
+  const [filterOpen, setFilterOpen] = React.useState(false);
+  const [filters, setFilters] = React.useState(emptyFilters);
+  const rows = applyTableFilters(allRows, filters, FILTERS);
   const [order, setOrder] = React.useState("desc");
   const [orderBy, setOrderBy] = React.useState("date");
   const [selected, setSelected] = React.useState([]);
@@ -198,6 +230,21 @@ export default function WatchlistTable(props) {
         numSelected={selected.length}
         selected={selected}
         source={"watchlist"}
+        onToggleFilter={() => setFilterOpen(!filterOpen)}
+        filterActive={filterOpen || isFiltered(filters)}
+      />
+      <TableFilters
+        open={filterOpen}
+        config={FILTERS}
+        rows={allRows}
+        filters={filters}
+        onChange={(value) => {
+          setFilters(value);
+          setSelected([]);
+          setPage(0);
+        }}
+        shown={rows.length}
+        total={allRows.length}
       />
       <TableContainer>
         <Table sx={{ minWidth: 750 }} aria-labelledby="tableTitle" size="large">

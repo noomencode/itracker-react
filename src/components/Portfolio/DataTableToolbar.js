@@ -22,7 +22,17 @@ import Form from "../Form";
 import { formFields } from "../../utilities/formFields";
 
 const DataTableToolbar = (props) => {
-  const { numSelected, selected, handleLayout, source } = props;
+  const {
+    numSelected,
+    selected,
+    handleLayout,
+    source,
+    soldCount,
+    showSold,
+    handleShowSold,
+    onToggleFilter,
+    filterActive,
+  } = props;
   const initialFormState = { open: false, type: "", itemType: "" };
   const [form, setForm] = useState(initialFormState);
   const [layoutSwitch, setLayoutSwitch] = useState(false);
@@ -197,7 +207,11 @@ const DataTableToolbar = (props) => {
           </Tooltip>
         ) : (
           <Tooltip title="Filter list">
-            <IconButton color="secondary">
+            <IconButton
+              color="secondary"
+              onClick={onToggleFilter}
+              sx={filterActive ? { bgcolor: "rgba(0, 245, 159, 0.15)" } : undefined}
+            >
               <FilterListIcon />
             </IconButton>
           </Tooltip>
@@ -218,6 +232,23 @@ const DataTableToolbar = (props) => {
             label={<Typography variant="h6">Small layout</Typography>}
           />
         </FormGroup>
+        {soldCount ? (
+          <FormGroup sx={{ ml: 2 }}>
+            <Tooltip title="Holdings that were sold entirely. Their profit from sales and dividends stays in your totals.">
+              <FormControlLabel
+                control={
+                  <Switch
+                    size="small"
+                    color="secondary"
+                    checked={Boolean(showSold)}
+                    onChange={() => handleShowSold(!showSold)}
+                  />
+                }
+                label={<Typography variant="h6">Show sold ({soldCount})</Typography>}
+              />
+            </Tooltip>
+          </FormGroup>
+        ) : null}
       </Toolbar>
       {renderForm(form)}
       {confirmationDialogVisible ? (

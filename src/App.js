@@ -83,6 +83,12 @@ const theme = createTheme({
         input: { background: "#0A1929" },
       },
     },
+    //The page keeps space for its scrollbar (index.css), so dialogs and
+    //menus must not add padding for it, which would shift the page.
+    MuiModal: { defaultProps: { disableScrollLock: true } },
+    MuiDialog: { defaultProps: { disableScrollLock: true } },
+    MuiPopover: { defaultProps: { disableScrollLock: true } },
+    MuiMenu: { defaultProps: { disableScrollLock: true } },
   },
 });
 
