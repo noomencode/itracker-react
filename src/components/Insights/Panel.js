@@ -10,8 +10,9 @@ const Panel = ({ title, help, action, children }) => {
     <Box
       sx={{
         background: theme.palette.customGradientBackground,
-        borderRadius: "5px",
-        p: 2,
+        border: theme.palette.cardBorder,
+        borderRadius: "16px",
+        p: 2.5,
         mb: 1,
       }}
     >

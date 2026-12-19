@@ -40,12 +40,12 @@ const Allocation = (props) => {
   };
 
   return (
-    <Box sx={{ margin: "5px" }}>
+    <Box sx={{ background: theme.palette.customGradientBackground, border: theme.palette.cardBorder, borderRadius: "16px", overflow: "hidden" }}>
       {/* <Card sx={{ marginBottom: 1 }}> */}
       <CardContent
         sx={{
-          p: 1,
-          background: open ? undefined : theme.palette.customGradientBackground,
+          p: "14px 20px 8px",
+          background: undefined,
           borderRadius: "5px",
         }}
       >
@@ -75,7 +75,7 @@ const Allocation = (props) => {
         {open ? (
           <Box
             sx={{
-              background: theme.palette.customGradientBackground,
+              background: "transparent",
               p: 2,
               mb: "5px",
               borderRadius: "5px",

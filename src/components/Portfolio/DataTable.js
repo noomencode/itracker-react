@@ -5,18 +5,18 @@ import Box from "@mui/material/Box";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import Chip from "@mui/material/Chip";
 import TableContainer from "@mui/material/TableContainer";
 import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import Checkbox from "@mui/material/Checkbox";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import TickerBadge from "../TickerBadge";
 import { handleAssetDialog } from "../../actions/assetActions";
 import Asset from "../Asset/Asset";
 import { getComparator } from "../../utilities/sortingFunctions";
 import EnhancedTableHead from "../EnhancedTableHead";
 import DataTableToolbar from "./DataTableToolbar";
-import SmallChip from "../SmallChip";
 import { formatPrice } from "../../utilities/formatPrice";
 import TableFilters from "../TableFilters";
 import {
@@ -72,9 +72,6 @@ const currencySymbol = (currency) =>
 
 const round2 = (value) => parseFloat(value.toFixed(2));
 
-function assignColor(val1, val2) {
-  return val1 >= val2 ? "secondary" : "error";
-}
 
 const headCells = [
   {
@@ -87,8 +84,8 @@ const headCells = [
       sx: {
         fontSize: { xs: "0.7em", lg: "0.9em" },
         fontWeight: 600,
-        maxWidth: { xs: 145, md: "100%", lg: "100%" },
-        width: "20%",
+        minWidth: { lg: 250 },
+        width: "26%",
         padding: 0,
       },
     },
@@ -243,6 +240,7 @@ const EnhancedTable = (props) => {
   // );
   const dispatch = useDispatch();
   const theme = useTheme();
+  const isPhone = useMediaQuery(theme.breakpoints.down("sm"));
 
   useEffect(() => {
     if (layout === "small") {
@@ -391,84 +389,185 @@ const EnhancedTable = (props) => {
 
   const isSelected = (id) => selected.findIndex((r) => r.id === id) !== -1;
 
-  const TitleCell = ({ row, labelId, value, props, chipProps }) => (
+  const subtitleOf = (row) =>
+    [
+      row.customType && row.customType !== "N/A" ? row.customType : null,
+      row.isSold ? null : `${parseFloat(row.sharesAmount.toFixed(2))} shares`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  const SoldBadge = () => (
+    <Box
+      component="span"
+      sx={{
+        px: 0.75,
+        border: 1,
+        borderColor: "text.secondary",
+        borderRadius: "10px",
+        fontSize: "0.65rem",
+        lineHeight: "16px",
+        color: "text.secondary",
+      }}
+    >
+      Sold
+    </Box>
+  );
+
+  const TitleCell = ({ row, labelId, value, props }) => (
     <TableCell
       {...props}
       id={labelId}
       scope="row"
-      padding="normal"
-      onClick={(event) => dispatch(handleAssetDialog(true, row.ticker))}
+      sx={{ ...props.sx, padding: { xs: "10px 8px", lg: "12px 16px" }, cursor: "pointer", "&:hover .asset-name": { color: "secondary.main" } }}
+      onClick={() => dispatch(handleAssetDialog(true, row.ticker))}
     >
-      <Chip
-        {...chipProps}
-        label={
-          row.isSold ? (
-            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-              {value}
-              <Box
-                component="span"
-                sx={{
-                  px: 0.75,
-                  border: 1,
-                  borderColor: "text.secondary",
-                  borderRadius: "10px",
-                  fontSize: "0.65rem",
-                  lineHeight: "16px",
-                  color: "text.secondary",
-                }}
-              >
-                Sold
-              </Box>
-            </Box>
-          ) : (
-            value
-          )
-        }
-      />
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+        <TickerBadge ticker={row.ticker} />
+        <Box sx={{ minWidth: 0 }}>
+          <Box className="asset-name" sx={{ fontWeight: 600, fontSize: "0.9rem", transition: "color 0.15s" }}>
+            {value}
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary", fontSize: "0.75rem", fontWeight: 400 }}>
+            {subtitleOf(row)}
+            {row.isSold ? <SoldBadge /> : null}
+          </Box>
+        </Box>
+      </Box>
     </TableCell>
   );
 
-  const NumberCell = ({ row, value, props, chipProps }) => {
-    const percentage = "%";
+  //Numbers as plain text: results in green or red, the rest in white.
+  const formatValue = (value, labeltype, currency) => {
+    if (labeltype === "eur" && typeof value === "number") {
+      return `${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+    }
+    if (labeltype === "percentage") return `${value} %`;
+    if (labeltype === "currency" || labeltype === "eur") return `${value} ${currency}`;
+    return `${value}`;
+  };
+
+  const NumberCell = ({ row, value, props, bar }) => {
     //For example profit % can't be calculated if nothing was spent.
     const isMissing =
-      typeof value === "number"
-        ? !Number.isFinite(value)
-        : value === "NaN";
+      typeof value === "number" ? !Number.isFinite(value) : value === "NaN";
     const currency =
       props.labeltype === "eur" ? "€" : currencySymbol(row.currency);
+    const isResult = props.type === "importantNumber";
+    const number = Number(value);
+    const { labeltype, type, ...cellProps } = props;
+    const text = isMissing
+      ? "N/A"
+      : `${isResult && number > 0 ? "+" : ""}${formatValue(value, labeltype, currency)}`;
     return (
-      <TableCell {...props} align="right" sx={{ padding: { xs: 0, lg: 2 } }}>
-        {/* <SmallChip value={value} valueType={props.labelType} height='2em' width='4em'/> */}
-        <Chip
-          {...chipProps}
-          label={
-            isMissing
-              ? "N/A"
-              : props.labeltype === "percentage"
-              ? `${value} ${percentage}`
-              : props.labeltype === "currency" || props.labeltype === "eur"
-              ? `${value} ${currency}`
-              : `${value}`
-          }
-          variant="outlined"
-          sx={{
-            width: "100%",
-            borderRadius: "5px",
-            bgcolor:
-              props.type === "importantNumber"
-                ? value > 0
-                  ? "rgba(0, 245, 159, 0.2)"
-                  : "rgba(251, 93, 137, 0.2)"
-                : undefined,
-          }}
-          color={
-            props.type === "importantNumber" ? assignColor(value, 0) : "default"
-          }
-        ></Chip>
+      <TableCell
+        {...cellProps}
+        align="right"
+        sx={{
+          ...cellProps.sx,
+          px: { xs: 1, lg: 2 },
+          whiteSpace: "nowrap",
+          fontWeight: isResult ? 600 : 400,
+          color: isMissing
+            ? "text.secondary"
+            : isResult
+            ? number > 0
+              ? "secondary.main"
+              : number < 0
+              ? "error.main"
+              : "text.secondary"
+            : "text.primary",
+        }}
+      >
+        {bar && !isMissing ? (
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 1 }}>
+            {text}
+            <Box component="span" sx={{ width: 44, height: 6, borderRadius: 3, bgcolor: "rgba(255,255,255,0.08)", overflow: "hidden", display: "block" }}>
+              <Box component="span" sx={{ width: `${Math.min(Math.max(number, 0), 100)}%`, height: 6, bgcolor: "secondary.main", display: "block" }} />
+            </Box>
+          </Box>
+        ) : (
+          text
+        )}
       </TableCell>
     );
   };
+
+  const pageRows = [
+    ...visibleRows.filter((r) => !r.isSold).sort(getComparator(order, orderBy)),
+    ...visibleRows.filter((r) => r.isSold).sort(getComparator(order, orderBy)),
+  ].slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+
+  //On phones the holdings are a list: name, value and today's change.
+  const PhoneList = () => (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1, px: 1.5, pb: 1.5 }}>
+      {pageRows.map((row) => {
+        const selectedRow = isSelected(row.id);
+        const change = Number(row.isSold && row.saleChange !== undefined ? row.saleChange : row.dailyChange);
+        return (
+          <Box
+            key={row.id}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
+              p: 1,
+              pr: 1.5,
+              borderRadius: "14px",
+              bgcolor: "rgba(255,255,255,0.03)",
+              border: selectedRow ? "1px solid" : "1px solid transparent",
+              borderColor: selectedRow ? "secondary.main" : "transparent",
+              opacity: row.isSold ? 0.65 : 1,
+            }}
+          >
+            <Checkbox
+              size="small"
+              color="secondary"
+              checked={selectedRow}
+              onClick={(event) => handleClick(event, row)}
+              inputProps={{ "aria-label": `Select ${row.name}` }}
+              sx={{ p: 0.5 }}
+            />
+            <Box
+              component="button"
+              type="button"
+              onClick={() => dispatch(handleAssetDialog(true, row.ticker))}
+              sx={{
+                all: "unset",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 1.5,
+                flexGrow: 1,
+                minWidth: 0,
+              }}
+            >
+              <TickerBadge ticker={row.ticker} size={40} />
+              <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                <Box sx={{ fontWeight: 600, fontSize: "0.9rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {row.name}
+                </Box>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, color: "text.secondary", fontSize: "0.75rem" }}>
+                  {subtitleOf(row)}
+                  {row.isSold ? <SoldBadge /> : null}
+                </Box>
+              </Box>
+              <Box sx={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                <Box sx={{ fontWeight: 600, fontSize: "0.9rem" }}>
+                  {row.isSold
+                    ? formatValue(row.totalReturn, "eur", "€")
+                    : formatValue(row.worth, "eur", "€")}
+                </Box>
+                <Box sx={{ fontSize: "0.75rem", color: change > 0 ? "secondary.main" : change < 0 ? "error.main" : "text.secondary" }}>
+                  {Number.isFinite(change) ? `${change > 0 ? "+" : ""}${change.toFixed(2)} %` : "N/A"}
+                </Box>
+              </Box>
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
+  );
 
   const CellMap = {
     title: TitleCell,
@@ -477,13 +576,22 @@ const EnhancedTable = (props) => {
   };
 
   return (
-    <Box sx={{ width: "100%" }}>
+    <Box
+      sx={{
+        width: "100%",
+        borderRadius: "16px",
+        background: theme.palette.customGradientBackground,
+        border: theme.palette.cardBorder,
+        overflow: "hidden",
+      }}
+    >
       <DataTableToolbar
         numSelected={selected.length}
         selected={selected}
         handleLayout={handleLayout}
         source={"portfolio"}
         soldCount={soldCount}
+        openCount={rows.length - soldCount}
         showSold={showSold}
         handleShowSold={handleShowSold}
         onToggleFilter={() => setFilterOpen(!filterOpen)}
@@ -498,6 +606,9 @@ const EnhancedTable = (props) => {
         shown={visibleRows.length}
         total={listedRows.length}
       />
+      {isPhone ? (
+        <PhoneList />
+      ) : (
       <TableContainer
       // sx={{
       //   background: theme.palette.customGradientBackground,
@@ -514,12 +625,7 @@ const EnhancedTable = (props) => {
             headCells={cells}
           />
           <TableBody>
-            {[
-              ...visibleRows.filter((r) => !r.isSold).sort(getComparator(order, orderBy)),
-              ...visibleRows.filter((r) => r.isSold).sort(getComparator(order, orderBy)),
-            ]
-              .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-              .map((row, index) => {
+            {pageRows.map((row, index) => {
                 const isItemSelected = isSelected(row.id);
                 const labelId = `enhanced-table-checkbox-${index}`;
                 return (
@@ -539,7 +645,7 @@ const EnhancedTable = (props) => {
                               borderLeft: "3px dashed rgba(178, 186, 194, 0.5)",
                             },
                           }
-                        : { background: theme.palette.customGradientBackground }
+                        : undefined
                     }
                   >
                     <TableCell padding="checkbox" sx={{ padding: 0 }}>
@@ -555,8 +661,8 @@ const EnhancedTable = (props) => {
                     {cells.map((cell) => {
                       if (row.isSold && OPEN_ONLY.includes(cell.id)) {
                         return (
-                          <TableCell key={cell.id} {...cell.cellProps} align="right" sx={{ padding: { xs: 0, lg: 2 } }}>
-                            <Chip label="—" variant="outlined" sx={{ width: "100%", borderRadius: "5px", borderStyle: "dashed" }} />
+                          <TableCell key={cell.id} {...cell.cellProps} align="right" sx={{ ...cell.cellProps?.sx, px: { xs: 1, lg: 2 }, color: "text.secondary" }}>
+                            —
                           </TableCell>
                         );
                       }
@@ -587,6 +693,7 @@ const EnhancedTable = (props) => {
                             chipProps={{ ...cell.chipProps }}
                             row={row}
                             value={value}
+                            bar={cell.id === "portfolioPercentage"}
                           />
                         );
                       } else {
@@ -599,6 +706,7 @@ const EnhancedTable = (props) => {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
       <Typography
         variant="h6"
         component="span"

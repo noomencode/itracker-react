@@ -15,8 +15,9 @@ import GettingStarted from "../components/Guide/GettingStarted";
 import StockScroller from "../components/StockScroller";
 import WatchListCompact from "../components/Watchlist/WatchListCompact";
 import Message from "../components/Message";
-import TopAssets from "../components/Asset/TopAssets";
-import DailyPortfolioPerformance from "../components/Portfolio/DailyPortfolioPerformance";
+import HeadlineStats from "../components/Portfolio/HeadlineStats";
+import TodayMovers from "../components/Portfolio/TodayMovers";
+import MixVsTarget from "../components/Portfolio/MixVsTarget";
 import { getWatchlistAssets } from "../actions/watchlistActions";
 import { getTransactions } from "../actions/transactionActions";
 
@@ -105,67 +106,38 @@ const Dashboard = () => {
   } else {
     return (
       <>
-        {topAssets?.length ? <StockScroller topAssets={topAssets} /> : null}
-        <Box sx={{ margin: 2 }}>
-          <Grid container spacing={1}>
-            <Grid item lg={9} xs={12} order={{ xs: 2, lg: 1 }}>
-              {CUDloading === false && !CUDerror
-                ? renderMessage(CUDtype)
-                : null}
-              {CUDerror ? renderMessage("error") : null}
-              <GettingStarted
-                portfolio={portfolioAssets[0]}
-                watchlistAssets={watchlistAssets}
-              />
-
-              <Grid container spacing={1}>
-                <Grid item lg={4} xs={12}>
-                  <TopAssets
-                    assets={portfolioAssets}
-                    title="Top winners"
-                    filter="winners"
-                  />
-                </Grid>
-                <Grid item lg={4} xs={12}>
-                  <TopAssets
-                    assets={portfolioAssets}
-                    title="Top losers"
-                    filter="losers"
-                  />
-                </Grid>
-                <Grid item lg={4} xs={12}>
-                  <TopAssets
-                    assets={portfolioAssets}
-                    title="Portfolio top"
-                    filter="top"
-                  />
-                </Grid>
-              </Grid>
-            </Grid>
-            <Grid item lg={3} xs={12} order={{ xs: 1, lg: 2 }}>
-              <DailyPortfolioPerformance
-                assets={portfolioAssets}
-                performance={performance}
-              />
-              <Performance performance={performance} history={history} />
-            </Grid>
-          </Grid>
-          <Grid container spacing={1}>
+        <Box
+          sx={{
+            maxWidth: 1600,
+            mx: "auto",
+            px: { xs: 1.5, md: 3 },
+            py: { xs: 2, md: 3 },
+          }}
+        >
+          {CUDloading === false && !CUDerror ? renderMessage(CUDtype) : null}
+          {CUDerror ? renderMessage("error") : null}
+          <StockScroller topAssets={topAssets} />
+          <GettingStarted
+            portfolio={portfolioAssets[0]}
+            watchlistAssets={watchlistAssets}
+          />
+          <HeadlineStats performance={performance} portfolio={portfolioAssets[0]} />
+          <Grid container spacing={2.5}>
             <Grid item lg={9} xs={12}>
               <AssetList assets={portfolioAssets} />
             </Grid>
             <Grid item lg={3} xs={12}>
-              <WatchListCompact watchlistAssets={watchlistAssets} />
-              <Box id="portfolio-goals">
-                <Goals
-                  history={history}
-                  performance={performance}
-                  goals={goals}
-                />
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                <Box id="portfolio-goals">
+                  <Goals history={history} performance={performance} goals={goals} />
+                </Box>
+                <TodayMovers portfolio={portfolioAssets[0]} />
+                <MixVsTarget portfolio={portfolioAssets[0]} />
+                <Performance performance={performance} history={history} />
+                <WatchListCompact watchlistAssets={watchlistAssets} />
+                {history?.length ? <History history={history} /> : null}
+                <Allocation performance={performance} assets={portfolioAssets} />
               </Box>
-
-              {history?.length ? <History history={history} /> : null}
-              <Allocation performance={performance} assets={portfolioAssets} />
             </Grid>
           </Grid>
         </Box>

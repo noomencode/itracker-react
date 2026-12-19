@@ -6,11 +6,12 @@ import Box from "@mui/material/Box";
 import Toolbar from "@mui/material/Toolbar";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
-import { Menu, MenuItem } from "@mui/material";
+import { Button, Menu, MenuItem } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { useSearchParams } from "react-router-dom";
 import DeleteIcon from "@mui/icons-material/Delete";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import ModeEditIcon from "@mui/icons-material/ModeEdit";
-import AddCircleIcon from "@mui/icons-material/AddCircle";
 import ConfirmationDialog from "../ConfirmationDialog";
 import Message from "../Message";
 import { deletePortfolioAssets } from "../../actions/portfolioActions";
@@ -32,7 +33,10 @@ const DataTableToolbar = (props) => {
     handleShowSold,
     onToggleFilter,
     filterActive,
+    openCount,
   } = props;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const toolbarRef = React.useRef(null);
   const initialFormState = { open: false, type: "", itemType: "" };
   const [form, setForm] = useState(initialFormState);
   const [layoutSwitch, setLayoutSwitch] = useState(false);
@@ -48,6 +52,16 @@ const DataTableToolbar = (props) => {
       setForm(initialFormState);
     }
   }, [numSelected]);
+
+  //The add button of the phone navigation links here with ?add=asset.
+  React.useEffect(() => {
+    if (searchParams.get("add") === "asset") {
+      setForm({ open: true, type: "Add", itemType: "asset" });
+      searchParams.delete("add");
+      setSearchParams(searchParams, { replace: true });
+      setTimeout(() => toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+    }
+  }, [searchParams, setSearchParams]);
 
   const handleMenuOpen = (event) => {
     setMenuAnchorEl(event.currentTarget);
@@ -146,9 +160,14 @@ const DataTableToolbar = (props) => {
         <Message severity="error" message={error.message} />
       ) : null}
       <Toolbar
+        ref={toolbarRef}
         sx={{
-          pl: { sm: 2 },
-          pr: { xs: 1, sm: 1 },
+          pl: { xs: 2, sm: 2.5 },
+          pr: { xs: 1.5, sm: 2 },
+          py: 1.5,
+          gap: 1,
+          flexWrap: "wrap",
+          scrollMarginTop: 80,
           ...(numSelected > 0 && {
             bgcolor: (theme) =>
               alpha(
@@ -158,9 +177,16 @@ const DataTableToolbar = (props) => {
           }),
         }}
       >
-        <IconButton color="secondary" onClick={handleMenuOpen}>
-          <AddCircleIcon />
-        </IconButton>
+        <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5, mr: "auto" }}>
+          <Typography variant="h5" component="h2" sx={{ fontSize: "1.1rem" }}>
+            {numSelected > 0 ? `${numSelected} selected` : "Holdings"}
+          </Typography>
+          {numSelected === 0 && openCount !== undefined ? (
+            <Typography variant="body2" color="text.secondary">
+              {`${openCount} open${soldCount ? ` · ${soldCount} sold` : ""}`}
+            </Typography>
+          ) : null}
+        </Box>
         <Menu
           anchorEl={menuAnchorEl}
           open={Boolean(menuAnchorEl)}
@@ -216,7 +242,7 @@ const DataTableToolbar = (props) => {
             </IconButton>
           </Tooltip>
         )}
-        <FormGroup sx={{ ml: 2 }}>
+        <FormGroup sx={{ ml: 1, display: { xs: "none", md: "flex" } }}>
           <FormControlLabel
             control={
               <Switch
@@ -233,7 +259,7 @@ const DataTableToolbar = (props) => {
           />
         </FormGroup>
         {soldCount ? (
-          <FormGroup sx={{ ml: 2 }}>
+          <FormGroup sx={{ ml: 1 }}>
             <Tooltip title="Holdings that were sold entirely. Their profit from sales and dividends stays in your totals.">
               <FormControlLabel
                 control={
@@ -249,6 +275,16 @@ const DataTableToolbar = (props) => {
             </Tooltip>
           </FormGroup>
         ) : null}
+        <Button
+          variant="contained"
+          color="secondary"
+          size="small"
+          startIcon={<AddIcon />}
+          onClick={handleMenuOpen}
+          sx={{ color: "#04121f", px: 2 }}
+        >
+          {numSelected === 1 ? "Add to asset" : "Add"}
+        </Button>
       </Toolbar>
       {renderForm(form)}
       {confirmationDialogVisible ? (
