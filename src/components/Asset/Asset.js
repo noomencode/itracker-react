@@ -17,6 +17,7 @@ import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
 import PercentIcon from "@mui/icons-material/Percent";
 import LeaderboardIcon from "@mui/icons-material/Leaderboard";
 import { handleAssetDialog } from "../../actions/assetActions";
+import { formatPrice } from "../../utilities/formatPrice";
 
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
   "& .MuiDialogContent-root": {
@@ -66,11 +67,13 @@ export default function AssetDialog({ ticker }) {
     name,
     sharesAmount,
     spent,
+    spentInEur,
     profit: dividends,
     realizedProfit,
   } = selectedAsset[0];
   const {
     price,
+    priceInEur,
     trailingPE,
     dailyChange,
     priceToBook,
@@ -84,11 +87,15 @@ export default function AssetDialog({ ticker }) {
 
   const profit = (sharesAmount * price - spent).toFixed(2);
   const sharesWorth = (price * sharesAmount).toFixed(2);
+  //In EUR, so that it includes gains and losses from the exchange rate.
+  const profitEur = sharesAmount * priceInEur - (spentInEur || 0);
+  const totalReturnEur =
+    profitEur + (realizedProfit || 0) + (dividends || 0);
   //Prices of SEK assets are converted to EUR by the server.
   const currency =
     !assetCurrency || assetCurrency === "SEK" ? "EUR" : assetCurrency;
   const avgPurchasePrice = sharesAmount
-    ? (spent / sharesAmount).toFixed(6)
+    ? formatPrice(spent / sharesAmount)
     : "N/A";
 
   const handleClose = () => {
@@ -182,7 +189,7 @@ export default function AssetDialog({ ticker }) {
                       />
                     }
                     color={dailyChange > 0 ? "secondary.main" : "error.main"}
-                    value={`${dailyChange} %`}
+                    value={`${Number(dailyChange || 0).toFixed(2)} %`}
                   />
                   <Item
                     title="Current value"
@@ -190,13 +197,27 @@ export default function AssetDialog({ ticker }) {
                     icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
                   />
                   <Item
+                    title="Profit in EUR"
+                    color={profitEur >= 0 ? "secondary.main" : "error.main"}
+                    value={`${profitEur.toFixed(2)} EUR`}
+                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
+                  />
+                  <Item
+                    title="Total return incl. sales & dividends"
+                    color={
+                      totalReturnEur >= 0 ? "secondary.main" : "error.main"
+                    }
+                    value={`${totalReturnEur.toFixed(2)} EUR`}
+                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
+                  />
+                  <Item
                     title="Profit from sales"
-                    value={`${realizedProfit || 0} EUR`}
+                    value={`${(realizedProfit || 0).toFixed(2)} EUR`}
                     icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
                   />
                   <Item
                     title="Dividends received"
-                    value={`${dividends || 0} EUR`}
+                    value={`${(dividends || 0).toFixed(2)} EUR`}
                     icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
                   />
                 </Grid>
@@ -248,7 +269,14 @@ export default function AssetDialog({ ticker }) {
                   />
                   <Item
                     title="Market cap"
-                    value={`${marketcap || "N/A"}`}
+                    value={
+                      marketcap
+                        ? new Intl.NumberFormat("en", {
+                            notation: "compact",
+                            maximumFractionDigits: 2,
+                          }).format(marketcap)
+                        : "N/A"
+                    }
                     icon={<LeaderboardIcon sx={{ mr: 1 }} />}
                   />
                 </Grid>

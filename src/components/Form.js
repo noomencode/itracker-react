@@ -48,8 +48,6 @@ const Form = (props) => {
   });
   const theme = useTheme();
 
-  console.log(formContext, formType);
-
   const dispatch = useDispatch();
   //Creates dynamic state object from props
   const initialState = {};
@@ -73,6 +71,10 @@ const Form = (props) => {
   const initialCurrency = selectedItem?.[0]?.currency || "";
   const [currency, setCurrency] = React.useState(initialCurrency);
   const [currencyRate, setCurrencyRate] = React.useState(undefined);
+  //Prices of Swedish assets are converted to EUR, so amounts are in EUR too.
+  //London prices are in pence.
+  const displayCurrency =
+    currency === "SEK" ? "EUR" : currency === "GBp" ? "pence (GBp)" : currency;
 
   React.useEffect(() => {
     getCurrencyRate();
@@ -157,6 +159,19 @@ const Form = (props) => {
     }
   };
 
+  //Rate to EUR for EUR and USD amounts. Amounts in other currencies are
+  //converted on the server, so this gives undefined for them.
+  const eurRateFor = (amountCurrency) =>
+    !amountCurrency || amountCurrency === "EUR"
+      ? 1
+      : amountCurrency === "USD"
+      ? currencyRate
+      : undefined;
+  const toEur = (amount) => {
+    const rate = eurRateFor(currency);
+    return rate ? amount * rate : undefined;
+  };
+
   const showError = (text) =>
     setMessage({ show: true, severity: "error", message: text });
 
@@ -166,15 +181,18 @@ const Form = (props) => {
     if (original && body.spent === original.spent) return body;
     return {
       ...body,
-      spentInEur: currency === "USD" ? body.spent * currencyRate : body.spent,
+      spentInEur: toEur(body.spent),
     };
   };
 
   const dataForDividend = () => {
     const { dividend, dividendDate } = formValues;
+    //In EUR. For other currencies than EUR and USD the server converts it.
+    const inEur = toEur(dividend);
     return {
       ...formValues,
-      profit: dividend,
+      dividend,
+      profit: inEur === undefined ? undefined : parseFloat(inEur.toFixed(2)),
       date: dividendDate,
       type: "Dividend",
     };
@@ -187,29 +205,21 @@ const Form = (props) => {
     }
     //Keep the exchange rate from the time of the transaction, if it is known.
     const rate =
-      expense && expenseInEur
-        ? expenseInEur / expense
-        : currency === "USD"
-        ? currencyRate
-        : 1;
+      expense && expenseInEur ? expenseInEur / expense : eurRateFor(currency);
     return {
       ...body,
-      expenseInEur: parseFloat((body.expense * rate).toFixed(2)),
+      expenseInEur: rate
+        ? parseFloat((body.expense * rate).toFixed(2))
+        : undefined,
     };
   };
 
   //The server changes the holding and calculates profit from sales.
   const dataForNewTransaction = () => {
     const { transactionExpense } = formValues;
-    const transactionExpenseInEur =
-      currency === "USD"
-        ? transactionExpense * currencyRate
-        : transactionExpense;
+    const transactionExpenseInEur = toEur(transactionExpense);
     return { ...formValues, transactionExpenseInEur };
   };
-
-  console.log("formvalues", formValues);
-  console.log("selected", selectedItem);
 
   //Prevents saving the same thing twice when the button is clicked again.
   const isSaving = React.useRef(false);
@@ -244,7 +254,6 @@ const Form = (props) => {
     }
 
     if (formType === "Edit" && selectedItem?.length === 1) {
-      console.log("submitting edit", body);
       if (formContext === "watchlist") dispatch(editWatchlistAsset(body));
       else if (formContext === "portfolio")
         dispatch(editPortfolioAsset(dataWithSpentInEur(body)));
@@ -261,7 +270,6 @@ const Form = (props) => {
     ) {
       //Need some function that creates data for this and need two dispatches..
       const transactionsBody = dataForNewTransaction();
-      console.log("submitting new transaction", parseData(transactionsBody));
       const result = await dispatch(createTransaction(transactionsBody));
       if (result !== true) showError(`Transaction was not saved: ${result}`);
     } else if (
@@ -271,11 +279,9 @@ const Form = (props) => {
     ) {
       //dispatch addDividend here / first add dividend to transactions, then to asset, pretty much like transaction works.
       const dividendBody = dataForDividend();
-      console.log("submitting dividend", dividendBody);
       const result = await dispatch(createTransaction(dividendBody));
       if (result !== true) showError(`Dividend was not saved: ${result}`);
     } else if (formType === "Add") {
-      console.log("submitting add", body);
       dispatch(createAsset(dataWithSpentInEur(body), formContext));
     }
   };
@@ -422,7 +428,9 @@ const Form = (props) => {
                 {...TextFieldProps}
                 InputProps={{
                   endAdornment: (
-                    <InputAdornment position="end">{currency}</InputAdornment>
+                    <InputAdornment position="end">
+                      {displayCurrency}
+                    </InputAdornment>
                   ),
                 }}
               />

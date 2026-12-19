@@ -17,6 +17,15 @@ import { getComparator } from "../../utilities/sortingFunctions";
 import EnhancedTableHead from "../EnhancedTableHead";
 import DataTableToolbar from "./DataTableToolbar";
 import SmallChip from "../SmallChip";
+import { formatPrice } from "../../utilities/formatPrice";
+
+//Symbol shown after amounts in the asset's own currency. Prices of Swedish
+//assets are converted to EUR when they are fetched.
+const currencySymbols = { EUR: "€", SEK: "€", USD: "$", GBP: "£", GBp: "p" };
+const currencySymbol = (currency) =>
+  currencySymbols[currency] || currency || "";
+
+const round2 = (value) => parseFloat(value.toFixed(2));
 
 function assignColor(val1, val2) {
   return val1 >= val2 ? "secondary" : "error";
@@ -56,6 +65,7 @@ const headCells = [
     id: "currentPrice",
     specification: "main",
     type: "number",
+    labeltype: "currency",
     label: "Price",
   },
   {
@@ -83,7 +93,7 @@ const headCells = [
   {
     id: "profitEUR",
     specification: "main",
-    labeltype: "currency",
+    labeltype: "eur",
     type: "importantNumber",
     cellProps: {
       sx: { width: "10%" },
@@ -91,10 +101,20 @@ const headCells = [
     label: "Profit",
   },
   {
+    id: "totalReturn",
+    specification: "extra",
+    labeltype: "eur",
+    type: "importantNumber",
+    cellProps: {
+      sx: { width: "10%" },
+    },
+    label: "Incl. sales & dividends",
+  },
+  {
     id: "worth",
     type: "number",
     specification: "extra",
-    labeltype: "currency",
+    labeltype: "eur",
 
     cellProps: {
       sx: { width: "10%" },
@@ -102,15 +122,15 @@ const headCells = [
     label: "Value",
   },
   {
-    id: "spent",
+    id: "costEUR",
     type: "number",
     specification: "extra",
-    labeltype: "currency",
+    labeltype: "eur",
 
     cellProps: {
       sx: { width: "10%" },
     },
-    label: "Expense",
+    label: "Cost",
   },
   {
     id: "avgPurchasePrice",
@@ -185,19 +205,26 @@ const EnhancedTable = (props) => {
       myAsset;
     const { price, priceInEur, dailyChange, averageAnalystRating, currency } =
       myAsset.asset;
+    //Value and profit are in EUR, like the portfolio totals. That includes
+    //gains and losses from the exchange rate.
+    const worthEur = priceInEur * sharesAmount;
+    const costEur = spentInEur || 0;
+    const profitEur = worthEur - costEur;
     return {
       name: name,
       ticker: ticker,
-      profit: parseFloat(
-        (((price * sharesAmount - spent) / spent) * 100).toFixed(2)
+      profit: costEur > 0 ? round2((profitEur / costEur) * 100) : NaN,
+      profitEUR: round2(profitEur),
+      totalReturn: round2(
+        profitEur + (myAsset.realizedProfit || 0) + (myAsset.profit || 0)
       ),
-      profitEUR: parseFloat((price * sharesAmount - spent).toFixed(2)),
-      currentPrice: parseFloat(price).toFixed(2),
+      costEUR: round2(costEur),
+      currentPrice: formatPrice(price),
       avgPurchasePrice: parseFloat(
         (spent / sharesAmount).toFixed(spent / sharesAmount > 1 ? 2 : 6)
       ),
       dailyChange: parseFloat(dailyChange).toFixed(2),
-      worth: parseFloat((price * sharesAmount).toFixed(2)),
+      worth: round2(worthEur),
       spent: parseFloat(spent),
       spentInEur: parseFloat(spentInEur),
       sharesAmount: parseFloat(sharesAmount),
@@ -312,12 +339,8 @@ const EnhancedTable = (props) => {
       typeof value === "number"
         ? !Number.isFinite(value)
         : value === "NaN";
-    let currency = row.currency;
-    if (currency === "SEK" || currency === "EUR") {
-      currency = "€";
-    } else {
-      currency = "$";
-    }
+    const currency =
+      props.labeltype === "eur" ? "€" : currencySymbol(row.currency);
     return (
       <TableCell {...props} align="right" sx={{ padding: { xs: 0, lg: 2 } }}>
         {/* <SmallChip value={value} valueType={props.labelType} height='2em' width='4em'/> */}
@@ -328,7 +351,7 @@ const EnhancedTable = (props) => {
               ? "N/A"
               : props.labeltype === "percentage"
               ? `${value} ${percentage}`
-              : props.labeltype === "currency"
+              : props.labeltype === "currency" || props.labeltype === "eur"
               ? `${value} ${currency}`
               : `${value}`
           }

@@ -6,6 +6,7 @@ import "./index.css";
 import App from "./App";
 import reportWebVitals from "./reportWebVitals";
 import axios from "axios";
+import { logOut } from "./actions/userActions";
 
 //REACT_APP_BASE_URL is Render,
 //REACT_APP_BASE_URL1 is Cyclic
@@ -14,6 +15,16 @@ const { REACT_APP_BASE_URL1 } = process.env;
 axios.defaults.baseURL = REACT_APP_BASE_URL1;
 axios.defaults.withCredentials = true;
 axios.defaults.headers.post["Content-Type"] = "application/json";
+
+//The login has expired (after 7 days) or the user no longer exists.
+//Requests without a token, like logging in, are not affected.
+axios.interceptors.response.use(undefined, (error) => {
+  const sentToken = error.config?.headers?.Authorization;
+  if (error.response?.status === 401 && sentToken) {
+    store.dispatch(logOut("Your login has expired. Please log in again."));
+  }
+  return Promise.reject(error);
+});
 
 const root = createRoot(document.getElementById("root"));
 root.render(

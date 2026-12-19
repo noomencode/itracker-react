@@ -1,14 +1,6 @@
 import React, { useState } from "react";
-import {
-  Card,
-  CardContent,
-  Typography,
-  Divider,
-  Box,
-  Container,
-} from "@mui/material";
+import { CardContent, Typography, Divider, Box, Tooltip } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import List from "@mui/material/List";
 import Grid from "@mui/material/Grid";
 import ListItem from "@mui/material/ListItem";
 import ListItemIcon from "@mui/material/ListItemIcon";
@@ -20,55 +12,65 @@ import FormGroup from "@mui/material/FormGroup";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
 
+const formatEur = (value) =>
+  Number.isFinite(value) ? `${value.toFixed(2)} EUR` : "N/A";
+const formatPercent = (value) =>
+  Number.isFinite(value) ? `${value.toFixed(2)} %` : "N/A";
+
+const Figure = ({ icon: Icon, label, value, help, positive }) => (
+  <Grid item lg={6} xs={6}>
+    <Tooltip title={help || ""} placement="top" arrow>
+      <ListItem disablePadding>
+        <ListItemIcon>
+          <Icon
+            sx={{
+              color:
+                positive === undefined
+                  ? "secondary.main"
+                  : positive
+                  ? "secondary.main"
+                  : "error.main",
+            }}
+          />
+        </ListItemIcon>
+        <ListItemText
+          primary={label}
+          secondary={value}
+          primaryTypographyProps={{ variant: "h6" }}
+          secondaryTypographyProps={{ variant: "h5" }}
+        />
+      </ListItem>
+    </Tooltip>
+  </Grid>
+);
+
+//All numbers are calculated on the server (utils/performance.js).
 const Performance = (props) => {
-  // const { totalWorth, totalSpent, totalWorthWithCrypto, totalSpentWithCrypto } =
-  //   props.portfolio;
-  const { value, expenses, valueWithCrypto, expensesWithCrypto, dividends } =
-    props.performance;
-  //Profit from sales, and the purchase cost of what was sold.
-  const realizedProfit = props.performance.realizedProfit || 0;
-  const realizedThisYear = props.performance.realizedProfitThisYear || 0;
-  const soldCost = props.performance.soldCost || 0;
+  const p = props.performance;
   const [showCrypto, setShowCrypto] = useState(false);
   const theme = useTheme();
 
-  const history = props.history;
-  // FIND LAST OF EVERY YEAR AND TAKE DIVIDENDS AND SUM IT ALL
-  const shownValue = showCrypto ? valueWithCrypto : value;
-  const shownExpenses = showCrypto ? expensesWithCrypto : expenses;
-  const profit = (shownValue - shownExpenses + realizedProfit).toFixed(2);
-  //Compared to everything invested, including what was sold.
-  const portfolioYield = (
-    (profit / (shownExpenses + soldCost || 1)) *
-    100
-  ).toFixed(2);
-  // const lastHistory = history[history.length - 2];
-  const currentYear = new Date().getFullYear();
-  const lastYearHistory = history
-    ?.filter((h) => h.year === currentYear - 1)
-    .slice(-1)[0];
-  //Annual yield calculation taken from https://taavi.golive.ee/investori-kasiraamat/kuidas-arvutada-tootlust/
-  const yearBase = lastYearHistory
-    ? lastYearHistory.worth + (shownExpenses - lastYearHistory.expenses)
-    : 0;
-  const annualYield =
-    lastYearHistory && yearBase
-      ? (
-          ((shownValue + realizedThisYear - yearBase) / yearBase) *
-          100
-        ).toFixed(2)
-      : "N/A";
+  //Values with or without cryptocurrency.
+  const pick = (field) => {
+    const value = p[showCrypto ? `${field}WithCrypto` : field];
+    return value === null || value === undefined ? undefined : Number(value);
+  };
+  const value = Number(showCrypto ? p.valueWithCrypto : p.value) || 0;
+  const expenses = Number(showCrypto ? p.expensesWithCrypto : p.expenses) || 0;
+  const profit = pick("profit");
+  const profitWithDividends = pick("profitWithDividends");
+  const realizedProfit = pick("realizedProfit") ?? 0;
+  const dividends = Number(p.dividends) || 0;
+  const dividendsThisYear = Number(p.dividendsThisYear) || 0;
 
   return (
     <Box sx={{ margin: "5px" }}>
-      {/* <Card sx={{ marginBottom: 1 }}> */}
       <CardContent sx={{ p: 1 }}>
         <Typography variant="h5" color="text.primary" gutterBottom>
           Overall portfolio performance
         </Typography>
         <Divider />
       </CardContent>
-      {/* <Box sx={{ mb: 2, pl: 1, pr: 1, margin: "5px" }}> */}
       <Grid
         container
         spacing={1}
@@ -81,135 +83,69 @@ const Performance = (props) => {
           width: "100%",
         }}
       >
-        <Grid item lg={6} xs={6}>
-          <ListItem disablePadding>
-            <ListItemIcon>
-              <AccountBalanceWalletIcon sx={{ color: "secondary.main" }} />
-            </ListItemIcon>
-            <ListItemText
-              primary={"Current value"}
-              secondary={
-                showCrypto
-                  ? `${valueWithCrypto.toFixed(2)} EUR`
-                  : `${value.toFixed(2)} EUR`
-              }
-              primaryTypographyProps={{ variant: "h6" }}
-              secondaryTypographyProps={{ variant: "h5" }}
-            ></ListItemText>
-          </ListItem>
-        </Grid>
-        <Grid item lg={6} xs={6}>
-          <ListItem disablePadding>
-            <ListItemIcon>
-              <MonetizationOnIcon sx={{ color: "error.main" }} />
-            </ListItemIcon>
-            <ListItemText
-              primary={"Expenses"}
-              secondary={
-                showCrypto
-                  ? `${expensesWithCrypto.toFixed(2)} EUR`
-                  : `${expenses.toFixed(2)} EUR`
-              }
-              primaryTypographyProps={{ variant: "h6" }}
-              secondaryTypographyProps={{ variant: "h5" }}
-            ></ListItemText>
-          </ListItem>
-        </Grid>
-        <Grid item lg={6} xs={6}>
-          <ListItem disablePadding>
-            <ListItemIcon>
-              <MonetizationOnIcon
-                sx={
-                  profit > 0
-                    ? { color: "secondary.main" }
-                    : { color: "error.main" }
-                }
-              />
-            </ListItemIcon>
-            <ListItemText
-              primary={"Total Profit"}
-              secondary={`${profit} EUR`}
-              primaryTypographyProps={{ variant: "h6" }}
-              secondaryTypographyProps={{ variant: "h5" }}
-            ></ListItemText>
-          </ListItem>
-        </Grid>
-        <Grid item lg={6} xs={6}>
-          <ListItem disablePadding>
-            <ListItemIcon>
-              <PercentIcon
-                sx={
-                  portfolioYield > 0
-                    ? { color: "secondary.main" }
-                    : { color: "error.main" }
-                }
-              />
-            </ListItemIcon>
-            <ListItemText
-              primary={"Total yield"}
-              secondary={`${portfolioYield} %`}
-              primaryTypographyProps={{ variant: "h6" }}
-              secondaryTypographyProps={{ variant: "h5" }}
-            ></ListItemText>
-          </ListItem>
-        </Grid>
-        <Grid item lg={6} xs={6}>
-          <ListItem disablePadding>
-            <ListItemIcon>
-              <PercentIcon
-                sx={
-                  portfolioYield > 0
-                    ? { color: "secondary.main" }
-                    : { color: "error.main" }
-                }
-              />
-            </ListItemIcon>
-            <ListItemText
-              primary={"Annual yield"}
-              secondary={annualYield === "N/A" ? annualYield : `${annualYield} %`}
-              primaryTypographyProps={{ variant: "h6" }}
-              secondaryTypographyProps={{ variant: "h5" }}
-            ></ListItemText>
-          </ListItem>
-        </Grid>
-        <Grid item lg={6} xs={6}>
-          <ListItem disablePadding>
-            <ListItemIcon>
-              <PercentIcon
-                sx={
-                  portfolioYield > 0
-                    ? { color: "secondary.main" }
-                    : { color: "error.main" }
-                }
-              />
-            </ListItemIcon>
-            <ListItemText
-              primary={"Total dividends"}
-              secondary={`${dividends} EUR`}
-              primaryTypographyProps={{ variant: "h6" }}
-              secondaryTypographyProps={{ variant: "h5" }}
-            ></ListItemText>
-          </ListItem>
-        </Grid>
-        <Grid item lg={6} xs={6}>
-          <ListItem disablePadding>
-            <ListItemIcon>
-              <MonetizationOnIcon
-                sx={
-                  realizedProfit >= 0
-                    ? { color: "secondary.main" }
-                    : { color: "error.main" }
-                }
-              />
-            </ListItemIcon>
-            <ListItemText
-              primary={"Profit from sales"}
-              secondary={`${realizedProfit.toFixed(2)} EUR`}
-              primaryTypographyProps={{ variant: "h6" }}
-              secondaryTypographyProps={{ variant: "h5" }}
-            ></ListItemText>
-          </ListItem>
-        </Grid>
+        <Figure
+          icon={AccountBalanceWalletIcon}
+          label="Current value"
+          value={formatEur(value)}
+          help="What your holdings are worth at current prices."
+        />
+        <Figure
+          icon={MonetizationOnIcon}
+          label="Cost of holdings"
+          value={formatEur(expenses)}
+          positive={false}
+          help="What you paid for the shares you still hold."
+        />
+        <Figure
+          icon={MonetizationOnIcon}
+          label="Total profit"
+          value={formatEur(profit)}
+          positive={profit >= 0}
+          help="Value minus cost of holdings, plus profit from sales. Dividends not included."
+        />
+        <Figure
+          icon={PercentIcon}
+          label="Total yield"
+          value={formatPercent(pick("totalYield"))}
+          positive={pick("totalYield") >= 0}
+          help="Total profit compared to everything you invested, including what you sold."
+        />
+        <Figure
+          icon={MonetizationOnIcon}
+          label="Incl. dividends"
+          value={formatEur(profitWithDividends)}
+          positive={profitWithDividends >= 0}
+          help="Total profit plus all dividends received."
+        />
+        <Figure
+          icon={PercentIcon}
+          label="Yield incl. dividends"
+          value={formatPercent(pick("totalYieldWithDividends"))}
+          positive={pick("totalYieldWithDividends") >= 0}
+          help="Total profit plus dividends, compared to everything you invested."
+        />
+        <Figure
+          icon={PercentIcon}
+          label={`Return in ${new Date().getFullYear()}`}
+          value={formatPercent(pick("annualYield"))}
+          positive={pick("annualYield") >= 0}
+          help="This year's gain, including dividends and profit from sales, compared to the value at the start of the year plus the money added this year. Money you add is not counted as gain."
+        />
+        <Figure
+          icon={MonetizationOnIcon}
+          label="Profit from sales"
+          value={formatEur(realizedProfit)}
+          positive={realizedProfit >= 0}
+          help="Profit from all sales: sale price minus average purchase price."
+        />
+        <Figure
+          icon={MonetizationOnIcon}
+          label="Total dividends"
+          value={formatEur(dividends)}
+          help={`All dividends received. This year: ${dividendsThisYear.toFixed(
+            2
+          )} EUR.`}
+        />
         <Grid item lg={6} xs={6}>
           <FormGroup>
             <FormControlLabel
@@ -228,8 +164,6 @@ const Performance = (props) => {
           </FormGroup>
         </Grid>
       </Grid>
-      {/* </Box> */}
-      {/* </Card> */}
     </Box>
   );
 };

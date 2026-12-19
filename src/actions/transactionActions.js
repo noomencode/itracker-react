@@ -39,6 +39,7 @@ export const createTransaction = (body) => async (dispatch, getState) => {
         amount: body.transactionAmount,
         price: body.price,
         profit: body.profit,
+        dividend: body.dividend,
         expense: body.transactionExpense,
         expenseInEur: body.transactionExpenseInEur,
       },

@@ -17,20 +17,21 @@ const TopAssets = (props) => {
   let filteredAssets;
   switch (filter) {
     case "winners":
+      //Holdings that were sold completely are left out.
       filteredAssets = assets[0].assets
-        .filter((ass) => ass.asset.dailyChange > 0)
+        .filter((ass) => ass.sharesAmount > 0 && ass.asset.dailyChange > 0)
         .sort((a, b) => b.asset.dailyChange - a.asset.dailyChange)
         .slice(0, 5);
       break;
     case "losers":
       filteredAssets = assets[0].assets
-        .filter((ass) => ass.asset.dailyChange < 0)
+        .filter((ass) => ass.sharesAmount > 0 && ass.asset.dailyChange < 0)
         .sort((a, b) => a.asset.dailyChange - b.asset.dailyChange)
         .slice(0, 5);
       break;
     case "top":
       filteredAssets = assets[0].assets
-        .slice()
+        .filter((ass) => ass.sharesAmount > 0)
         .sort(
           (a, b) =>
             b.sharesAmount * b.asset.priceInEur -

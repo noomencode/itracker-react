@@ -36,14 +36,28 @@ const headCells = [
     label: "Price",
   },
   {
+    id: "total",
+    type: "number",
+    numeric: true,
+    disablePadding: false,
+    label: "Total",
+  },
+  {
+    id: "totalEur",
+    type: "number",
+    numeric: true,
+    disablePadding: false,
+    label: "In EUR",
+  },
+  {
     id: "profit",
     type: "number",
     numeric: true,
     disablePadding: false,
-    label: "Profit",
+    label: "Profit (EUR)",
   },
   {
-    id: "date",
+    id: "day",
     type: "number",
     numeric: true,
     disablePadding: false,
@@ -74,13 +88,11 @@ const CellMap = {
 export default function TransactionsTable(props) {
   const { rows } = props;
   const [order, setOrder] = React.useState("desc");
-  const [orderBy, setOrderBy] = React.useState("date");
+  const [orderBy, setOrderBy] = React.useState("day");
   const [selected, setSelected] = React.useState([]);
   const [page, setPage] = React.useState(0);
-  const [rowsPerPage, setRowsPerPage] = React.useState(5);
+  const [rowsPerPage, setRowsPerPage] = React.useState(10);
   const theme = useTheme();
-
-  console.log(selected);
 
   const handleRequestSort = (event, property) => {
     const isAsc = orderBy === property && order === "asc";
@@ -219,7 +231,8 @@ export default function TransactionsTable(props) {
                     </TableCell>
                     {headCells.map((cell) => {
                       const Cell = CellMap[cell.type];
-                      if (row[cell.id]) {
+                      //0 is a real value, for example a sale without profit.
+                      if (row[cell.id] || row[cell.id] === 0) {
                         const value = row[cell.id];
                         return (
                           <Cell key={cell.id} {...cell.props} value={value} />
@@ -246,7 +259,7 @@ export default function TransactionsTable(props) {
         </Table>
       </TableContainer>
       <TablePagination
-        rowsPerPageOptions={[5, 10, 25]}
+        rowsPerPageOptions={[10, 25, 50, 100]}
         component="div"
         count={rows.length}
         rowsPerPage={rowsPerPage}

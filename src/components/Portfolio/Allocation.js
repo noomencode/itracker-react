@@ -14,12 +14,9 @@ const Allocation = (props) => {
   const calculateAllocation = (category) => {
     const totalValue = performance.valueWithCrypto;
     const data = [];
-    let totalValue2 = 0;
 
     portfolioAssets.assets.forEach((ass) => {
       const assetValue = ass.sharesAmount * ass.asset.priceInEur;
-      totalValue2 += assetValue;
-      // console.log(ass.asset.name + " " + assetValue);
 
       data.name = category;
       if (category === "customType" && data[ass[category]]) {
@@ -39,7 +36,6 @@ const Allocation = (props) => {
     });
     const dataInPercentages = [];
     dataInPercentages.push({ ...data });
-    console.log(totalValue2);
     return dataInPercentages;
   };
 
