@@ -7,7 +7,7 @@ import { useTheme } from "@mui/material";
 
 const NavRibbon = () => {
   const location = useLocation();
-  const tabValues = ["/", "/transactions", "/watchlist"];
+  const tabValues = ["/", "/transactions", "/insights", "/watchlist"];
   const [value, setValue] = React.useState(location.pathname);
   const theme = useTheme();
 
@@ -39,6 +39,12 @@ const NavRibbon = () => {
           label="Transactions"
           value="/transactions"
           to="/transactions"
+          component={Link}
+        />
+        <Tab
+          label="Insights"
+          value="/insights"
+          to="/insights"
           component={Link}
         />
         <Tab

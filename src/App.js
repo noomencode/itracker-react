@@ -10,6 +10,7 @@ import LoginScreen from "./screens/LoginScreen";
 import RegisterScreen from "./screens/RegisterScreen";
 import WatchlistScreen from "./screens/WatchlistScreen";
 import TransactionsScreen from "./screens/TransactionsScreen";
+import InsightsScreen from "./screens/InsightsScreen";
 import PrivateRoute from "./components/PrivateRoute";
 import ProfileScreen from "./screens/ProfileScreen";
 
@@ -122,6 +123,14 @@ function App() {
             element={
               <PrivateRoute>
                 <TransactionsScreen />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/insights"
+            element={
+              <PrivateRoute>
+                <InsightsScreen />
               </PrivateRoute>
             }
           />
