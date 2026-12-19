@@ -106,7 +106,6 @@ const Dashboard = () => {
   } else {
     return (
       <>
-        {topAssets?.length ? <StockScroller topAssets={topAssets} /> : null}
         <Box
           sx={{
             maxWidth: 1600,
@@ -117,6 +116,7 @@ const Dashboard = () => {
         >
           {CUDloading === false && !CUDerror ? renderMessage(CUDtype) : null}
           {CUDerror ? renderMessage("error") : null}
+          <StockScroller topAssets={topAssets} />
           <GettingStarted
             portfolio={portfolioAssets[0]}
             watchlistAssets={watchlistAssets}
