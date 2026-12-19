@@ -4,7 +4,6 @@ import {
   Card,
   CardContent,
   Typography,
-  Divider,
   Box,
   Container,
 } from "@mui/material";
@@ -16,15 +15,13 @@ import Link from "@mui/material/Link";
 const WatchListCompact = (props) => {
   const { watchlistAssets } = props;
   return (
-    <Box sx={{ mb: 1 }}>
-      {/* <Card> */}
-      <CardContent sx={{ p: 1 }}>
-        <Typography variant="h5" component="h5" gutterBottom>
+    <Box sx={(theme) => ({ background: theme.palette.customGradientBackground, border: theme.palette.cardBorder, borderRadius: "16px", overflow: "hidden" })}>
+      <CardContent sx={{ p: "14px 20px 8px" }}>
+        <Typography variant="h5" component="h2" gutterBottom>
           Watchlist
         </Typography>
-        <Divider />
       </CardContent>
-      <Box sx={{ mb: 2 }}>
+      <Box sx={{ px: 2.5, pb: 2 }}>
         {watchlistAssets?.[0]?.assets?.length ? (
           watchlistAssets[0].assets.map((ass, index) => (
             <AssetChip

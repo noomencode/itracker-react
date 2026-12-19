@@ -1,59 +1,55 @@
-import Box from "@mui/material/Box";
-import Tabs from "@mui/material/Tabs";
-import Tab from "@mui/material/Tab";
-import { Link, useLocation } from "react-router-dom";
 import React from "react";
-import { useTheme } from "@mui/material";
+import Box from "@mui/material/Box";
+import { Link, useLocation } from "react-router-dom";
 
+export const NAV_ITEMS = [
+  { label: "Dashboard", to: "/" },
+  { label: "Transactions", to: "/transactions" },
+  { label: "Insights", to: "/insights" },
+  { label: "Watchlist", to: "/watchlist" },
+];
+
+//The main navigation as pills, for wider screens. Phones use MobileNav.
 const NavRibbon = () => {
-  const location = useLocation();
-  const tabValues = ["/", "/transactions", "/insights", "/watchlist"];
-  const [value, setValue] = React.useState(location.pathname);
-  const theme = useTheme();
-
-  const handleChange = (event, newValue) => {
-    setValue(newValue);
-  };
-
+  const { pathname } = useLocation();
   return (
     <Box
+      component="nav"
+      aria-label="Main"
       sx={{
-        // width: "20%",
-        // margin: "0 auto",
-        bgcolor: "primary",
-        // border: "0px solid #c2e0ff14",
-        boxShadow: 2,
+        display: "flex",
+        gap: 0.5,
+        p: 0.5,
+        borderRadius: 999,
+        bgcolor: "rgba(255,255,255,0.04)",
+        border: "1px solid rgba(194,224,255,0.08)",
       }}
     >
-      <Tabs
-        textColor="inherit"
-        indicatorColor="secondary"
-        value={
-          tabValues.includes(location.pathname) ? location.pathname : false
-        }
-        onChange={handleChange}
-        centered
-      >
-        <Tab label="Dashboard" value="/" to="/" component={Link} />
-        <Tab
-          label="Transactions"
-          value="/transactions"
-          to="/transactions"
-          component={Link}
-        />
-        <Tab
-          label="Insights"
-          value="/insights"
-          to="/insights"
-          component={Link}
-        />
-        <Tab
-          label="Watchlist"
-          value="/watchlist"
-          to="/watchlist"
-          component={Link}
-        />
-      </Tabs>
+      {NAV_ITEMS.map((item) => {
+        const active = pathname === item.to;
+        return (
+          <Box
+            key={item.to}
+            component={Link}
+            to={item.to}
+            aria-current={active ? "page" : undefined}
+            sx={{
+              px: 2.25,
+              py: 1,
+              borderRadius: 999,
+              fontSize: "0.875rem",
+              fontWeight: active ? 600 : 500,
+              textDecoration: "none",
+              color: active ? "#04121f" : "text.secondary",
+              bgcolor: active ? "secondary.main" : "transparent",
+              transition: "background-color 0.15s, color 0.15s",
+              "&:hover": active ? {} : { color: "text.primary", bgcolor: "rgba(255,255,255,0.05)" },
+            }}
+          >
+            {item.label}
+          </Box>
+        );
+      })}
     </Box>
   );
 };

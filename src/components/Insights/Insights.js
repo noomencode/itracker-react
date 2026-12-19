@@ -342,7 +342,7 @@ const Insights = () => {
                 <TableHead>
                   <TableRow>
                     <TableCell>Holding</TableCell>
-                    <TableCell>Since</TableCell>
+                    <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>Since</TableCell>
                     <TableCell align="right">Value</TableCell>
                     <TableCell align="right">Return</TableCell>
                   </TableRow>
@@ -358,7 +358,7 @@ const Insights = () => {
                             <Chip label="Sold" size="small" variant="outlined" sx={{ ml: 1, height: 18, fontSize: "0.65rem" }} />
                           ) : null}
                         </TableCell>
-                        <TableCell sx={{ whiteSpace: "nowrap" }}>{h.result?.since || "—"}</TableCell>
+                        <TableCell sx={{ whiteSpace: "nowrap", display: { xs: "none", sm: "table-cell" } }}>{h.result?.since || "—"}</TableCell>
                         <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>{h.isSold ? "—" : formatEur(h.value)}</TableCell>
                         <TableCell align="right" sx={{ color: colorOf(r.value), whiteSpace: "nowrap" }}>
                           {r.text}

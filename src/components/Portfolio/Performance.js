@@ -1,5 +1,5 @@
 import React from "react";
-import { CardContent, Typography, Divider, Box, Tooltip } from "@mui/material";
+import { CardContent, Typography, Box, Tooltip } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import Grid from "@mui/material/Grid";
 import ListItem from "@mui/material/ListItem";
@@ -63,18 +63,17 @@ const Performance = (props) => {
   const openYield = expenses > 0 ? (openProfit / expenses) * 100 : undefined;
 
   return (
-    <Box sx={{ margin: "5px" }}>
-      <CardContent sx={{ p: 1 }}>
+    <Box sx={{ background: theme.palette.customGradientBackground, border: theme.palette.cardBorder, borderRadius: "16px", overflow: "hidden" }}>
+      <CardContent sx={{ p: "14px 20px 8px" }}>
         <Typography variant="h5" color="text.primary" gutterBottom>
           Overall portfolio performance
         </Typography>
-        <Divider />
       </CardContent>
       <Grid
         container
         spacing={1}
         sx={{
-          background: theme.palette.customGradientBackground,
+          background: "transparent",
           borderRadius: "5px",
           margin: 0,
           p: 1,

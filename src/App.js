@@ -37,22 +37,31 @@ const theme = createTheme({
       primary: "#fff",
       secondary: "#B2BAC2",
     },
-    customGradientBackground: "linear-gradient(to bottom, #1d293c, #0A1929)",
+    //Panels and cards.
+    customGradientBackground: "linear-gradient(180deg, #13253b 0%, #0f1f33 100%)",
+    cardBorder: "1px solid rgba(194, 224, 255, 0.08)",
   },
+  shape: { borderRadius: 12 },
   typography: {
-    fontFamily: "Montserrat",
+    //Inter for text and numbers (digits line up), Montserrat for headings.
+    fontFamily: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
     h6: {
       fontSize: "0.8rem",
     },
     h5: {
+      fontFamily: "Montserrat, Inter, sans-serif",
       fontSize: "1rem",
       fontWeight: 600,
     },
     h4: {
+      fontFamily: "Montserrat, Inter, sans-serif",
       fontSize: "1.4rem",
+      fontWeight: 700,
     },
     h3: {
+      fontFamily: "Montserrat, Inter, sans-serif",
       fontSize: "1.6rem",
+      fontWeight: 700,
     },
     span: {
       fontSize: "0.9rem",
@@ -60,6 +69,41 @@ const theme = createTheme({
     },
   },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          fontVariantNumeric: "tabular-nums",
+          background:
+            "radial-gradient(1200px 500px at 70% -10%, rgba(0,245,159,0.07), rgba(10,25,41,0) 60%), #0A1929",
+          backgroundAttachment: "fixed",
+        },
+      },
+    },
+    MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
+    MuiButton: {
+      styleOverrides: {
+        root: { textTransform: "none", fontWeight: 600, borderRadius: 10 },
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        root: { borderBottom: "1px solid rgba(194, 224, 255, 0.07)" },
+        head: {
+          color: "#B2BAC2",
+          fontSize: "0.72rem",
+          fontWeight: 500,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+        },
+      },
+    },
+    MuiTableRow: {
+      styleOverrides: {
+        root: {
+          "&.MuiTableRow-hover:hover": { backgroundColor: "rgba(0, 245, 159, 0.04)" },
+        },
+      },
+    },
     MuiAlert: {
       styleOverrides: {
         standardSuccess: {
