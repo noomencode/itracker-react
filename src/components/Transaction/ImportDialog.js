@@ -176,7 +176,7 @@ const ImportDialog = ({ open, onClose }) => {
           Amounts are converted to EUR at the rate of each transaction's day.
           Transactions already in the app are never imported twice.
         </Typography>
-        <Button variant="outlined" component="label" disabled={loading}>
+        <Button color="secondary" variant="outlined" component="label" disabled={loading}>
           Choose file
           <input hidden type="file" accept=".csv,text/csv" onChange={pickFile} />
         </Button>
@@ -185,7 +185,7 @@ const ImportDialog = ({ open, onClose }) => {
             {fileName}
           </Typography>
         )}
-        {loading && <CircularProgress size={24} sx={{ ml: 2 }} />}
+        {loading && <CircularProgress color="secondary" size={24} sx={{ ml: 2 }} />}
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {error}
@@ -213,7 +213,7 @@ const ImportDialog = ({ open, onClose }) => {
               transactions at that month's prices, which gives the yearly
               returns of past years. It replaces the history kept so far.
             </Typography>
-            <Button
+            <Button color="secondary"
               sx={{ mt: 1 }}
               variant="outlined"
               disabled={loading || Boolean(rebuilt)}
@@ -267,6 +267,7 @@ const ImportDialog = ({ open, onClose }) => {
                       </TableCell>
                       <TableCell>
                         <TextField
+                          color="secondary"
                           size="small"
                           value={tickers[a.key] || ""}
                           error={Boolean(a.problem)}
@@ -285,7 +286,7 @@ const ImportDialog = ({ open, onClose }) => {
                 </TableBody>
               </Table>
             </TableContainer>
-            <Button
+            <Button color="secondary"
               sx={{ mt: 1 }}
               size="small"
               disabled={loading}
@@ -333,6 +334,7 @@ const ImportDialog = ({ open, onClose }) => {
                     <TableRow key={r.line}>
                       <TableCell padding="checkbox">
                         <Checkbox
+                          color="secondary"
                           size="small"
                           disabled={!CHOOSABLE.includes(r.status)}
                           checked={
@@ -365,9 +367,9 @@ const ImportDialog = ({ open, onClose }) => {
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={close}>{result ? "Close" : "Cancel"}</Button>
+        <Button color="secondary" onClick={close}>{result ? "Close" : "Cancel"}</Button>
         {preview && (
-          <Button
+          <Button color="secondary"
             variant="contained"
             disabled={loading || !chosenCount}
             onClick={runImport}
