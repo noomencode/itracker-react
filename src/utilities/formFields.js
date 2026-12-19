@@ -209,6 +209,15 @@ const formFields = {
         size: "small",
         id: "spent",
       },
+      {
+        //The purchase is saved as a Buy transaction on this date.
+        name: "date",
+        label: "Purchase date",
+        type: "Date",
+        inputType: "date",
+        size: "small",
+        id: "date",
+      },
     ],
     edit: [
       {

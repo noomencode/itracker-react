@@ -31,6 +31,19 @@ import { useTheme } from "@mui/material/styles";
 import InputAdornment from "@mui/material/InputAdornment";
 
 import axios from "axios";
+import dayjs from "dayjs";
+
+//Dates are sent as the calendar day picked ("2026-07-10"). Sending the
+//picker's local midnight would arrive as the previous day in UTC.
+const withDays = (data) => {
+  const result = { ...data };
+  for (const key of ["date", "dividendDate"]) {
+    if (result[key] && typeof result[key] === "object") {
+      result[key] = dayjs(result[key]).format("YYYY-MM-DD");
+    }
+  }
+  return result;
+};
 
 const Form = (props) => {
   const {
@@ -259,7 +272,7 @@ const Form = (props) => {
         dispatch(editPortfolioAsset(dataWithSpentInEur(body)));
       else if (formContext === "transactions") {
         const result = await dispatch(
-          editTransaction(dataForEditedTransaction(body))
+          editTransaction(withDays(dataForEditedTransaction(body)))
         );
         if (result !== true) showError(result);
       }
@@ -270,7 +283,9 @@ const Form = (props) => {
     ) {
       //Need some function that creates data for this and need two dispatches..
       const transactionsBody = dataForNewTransaction();
-      const result = await dispatch(createTransaction(transactionsBody));
+      const result = await dispatch(
+        createTransaction(withDays(transactionsBody))
+      );
       if (result !== true) showError(`Transaction was not saved: ${result}`);
     } else if (
       formType === "Add" &&
@@ -279,10 +294,10 @@ const Form = (props) => {
     ) {
       //dispatch addDividend here / first add dividend to transactions, then to asset, pretty much like transaction works.
       const dividendBody = dataForDividend();
-      const result = await dispatch(createTransaction(dividendBody));
+      const result = await dispatch(createTransaction(withDays(dividendBody)));
       if (result !== true) showError(`Dividend was not saved: ${result}`);
     } else if (formType === "Add") {
-      dispatch(createAsset(dataWithSpentInEur(body), formContext));
+      dispatch(createAsset(withDays(dataWithSpentInEur(body)), formContext));
     }
   };
 
@@ -391,7 +406,7 @@ const Form = (props) => {
                 <DatePicker
                   color="secondary"
                   size="small"
-                  label="Date of transaction"
+                  label={field.label || "Date of transaction"}
                   value={formValues[field.name]}
                   onChange={(newValue) => {
                     setFormValues({ ...formValues, [field.name]: newValue });

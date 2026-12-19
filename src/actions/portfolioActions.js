@@ -91,6 +91,7 @@ export const addAssetToPortfolio =
           sharesAmount: body.sharesAmount,
           spent: body.spent,
           spentInEur: body.spentInEur,
+          date: body.date,
           assets: assetId,
         },
         config
