@@ -94,6 +94,31 @@ const Goals = (props) => {
     2
   )} € / ${investmentGoal} €`;
 
+  //Where the goal should be by today if it is reached evenly over the year,
+  //and how much is needed a month for the rest of the year.
+  const now = new Date();
+  const yearStart = new Date(currentYear, 0, 1);
+  const yearPart = (now - yearStart) / (new Date(currentYear + 1, 0, 1) - yearStart);
+  const monthsLeft = 12 - now.getMonth();
+  const pace = (done, goal) => {
+    if (!goal) return null;
+    if (done >= goal) return { text: "Goal reached", color: "secondary.main" };
+    const expected = goal * yearPart;
+    const diff = done - expected;
+    const perMonth = (goal - done) / monthsLeft;
+    const round = (v) => Math.round(Math.abs(v)).toLocaleString("en-US");
+    return {
+      text: `${diff >= 0 ? "Ahead of pace by" : "Behind pace by"} ${round(diff)} € · ${
+        monthsLeft === 1
+          ? `${round(goal - done)} € still needed by the end of the year`
+          : `about ${round(perMonth)} € a month needed for the ${monthsLeft} months left`
+      }`,
+      color: diff >= 0 ? "secondary.main" : "error.main",
+    };
+  };
+  const valuePace = pace(performance.value - lastYearHistory.worth, valueGoal);
+  const investmentPace = pace(investedThisYear, investmentGoal);
+
   function LinearProgressWithLabel({ value, goalType }) {
     const isValueGoal = goalType === "value";
 
@@ -114,6 +139,17 @@ const Goals = (props) => {
           >
             {isValueGoal ? valueGoalString : investmentGoalString}
           </Typography>
+          {(isValueGoal ? valuePace : investmentPace) ? (
+            <Typography
+              variant="body2"
+              display="flex"
+              justifyContent="center"
+              textAlign="center"
+              sx={{ color: (isValueGoal ? valuePace : investmentPace).color, mt: 0.5 }}
+            >
+              {(isValueGoal ? valuePace : investmentPace).text}
+            </Typography>
+          ) : null}
         </Box>
         <Box sx={{ minWidth: 35 }}>
           <Typography variant="body2" color="text.secondary">

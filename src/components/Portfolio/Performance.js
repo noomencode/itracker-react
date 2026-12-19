@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { CardContent, Typography, Divider, Box, Tooltip } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import Grid from "@mui/material/Grid";
@@ -8,9 +8,6 @@ import ListItemText from "@mui/material/ListItemText";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
 import PercentIcon from "@mui/icons-material/Percent";
-import FormGroup from "@mui/material/FormGroup";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Switch from "@mui/material/Switch";
 
 const formatEur = (value) =>
   Number.isFinite(value) ? `${value.toFixed(2)} EUR` : "N/A";
@@ -47,16 +44,15 @@ const Figure = ({ icon: Icon, label, value, help, positive }) => (
 //All numbers are calculated on the server (utils/performance.js).
 const Performance = (props) => {
   const p = props.performance;
-  const [showCrypto, setShowCrypto] = useState(false);
   const theme = useTheme();
 
-  //Values with or without cryptocurrency.
+  //All assets count, cryptocurrency included.
   const pick = (field) => {
-    const value = p[showCrypto ? `${field}WithCrypto` : field];
+    const value = p[`${field}WithCrypto`] ?? p[field];
     return value === null || value === undefined ? undefined : Number(value);
   };
-  const value = Number(showCrypto ? p.valueWithCrypto : p.value) || 0;
-  const expenses = Number(showCrypto ? p.expensesWithCrypto : p.expenses) || 0;
+  const value = pick("value") || 0;
+  const expenses = pick("expenses") || 0;
   const profit = pick("profit");
   const profitWithDividends = pick("profitWithDividends");
   const realizedProfit = pick("realizedProfit") ?? 0;
@@ -163,23 +159,6 @@ const Performance = (props) => {
             2
           )} EUR.`}
         />
-        <Grid item lg={6} xs={6}>
-          <FormGroup>
-            <FormControlLabel
-              control={
-                <Switch
-                  size="small"
-                  color="secondary"
-                  checked={showCrypto}
-                  onChange={() => setShowCrypto(!showCrypto)}
-                />
-              }
-              label={
-                <Typography variant="h6">Include cryptocurrency</Typography>
-              }
-            />
-          </FormGroup>
-        </Grid>
       </Grid>
     </Box>
   );
