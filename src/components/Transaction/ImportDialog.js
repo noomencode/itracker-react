@@ -51,6 +51,7 @@ const ImportDialog = ({ open, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const [rebuilt, setRebuilt] = useState(null);
 
   const config = { headers: { Authorization: `Bearer ${userInfo?.token}` } };
   const tickerList = (values) =>
@@ -67,6 +68,7 @@ const ImportDialog = ({ open, onClose }) => {
     setChosen(new Set());
     setError("");
     setResult(null);
+    setRebuilt(null);
   };
 
   const close = () => {
@@ -137,6 +139,24 @@ const ImportDialog = ({ open, onClose }) => {
     setLoading(false);
   };
 
+  //Past months valued again from the transactions, at the prices of the time.
+  const rebuildHistory = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { data } = await axios.post(
+        "/api/portfolio/history/rebuild",
+        {},
+        config
+      );
+      setRebuilt(data);
+      dispatch(getPortfolioAssets({ silent: true }));
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setLoading(false);
+  };
+
   const rows = preview?.rows || [];
   const counts = rows.reduce(
     (all, r) => ({ ...all, [r.status]: (all[r.status] || 0) + 1 }),
@@ -187,6 +207,32 @@ const ImportDialog = ({ open, onClose }) => {
                 {e.line ? ` (line ${e.line})` : ""}: {e.message}
               </Alert>
             ))}
+            <Typography variant="body2" sx={{ mt: 2 }}>
+              If these transactions are your full history, recalculate the
+              portfolio history: every past month is valued again from your
+              transactions at that month's prices, which gives the yearly
+              returns of past years. It replaces the history kept so far.
+            </Typography>
+            <Button
+              sx={{ mt: 1 }}
+              variant="outlined"
+              disabled={loading || Boolean(rebuilt)}
+              onClick={rebuildHistory}
+            >
+              Recalculate history
+            </Button>
+            {rebuilt && (
+              <Alert
+                severity={rebuilt.missing.length ? "warning" : "success"}
+                sx={{ mt: 1 }}
+              >
+                History recalculated: {rebuilt.months} month(s)
+                {rebuilt.from ? ` from ${rebuilt.from}` : ""}.
+                {rebuilt.missing.length
+                  ? ` No past prices for ${rebuilt.missing.join(", ")}: valued at cost.`
+                  : ""}
+              </Alert>
+            )}
           </Box>
         )}
 
