@@ -10,7 +10,8 @@ import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getPortfolioAssets } from "../actions/portfolioActions";
 import { getTopAssets } from "../actions/assetActions";
-import PortfolioEmpty from "../components/Portfolio/PortfolioEmpty";
+import Welcome from "../components/Guide/Welcome";
+import GettingStarted from "../components/Guide/GettingStarted";
 import StockScroller from "../components/StockScroller";
 import WatchListCompact from "../components/Watchlist/WatchListCompact";
 import Message from "../components/Message";
@@ -94,7 +95,7 @@ const Dashboard = () => {
   const { goals } = portfolioAssets?.length ? portfolioAssets[0] : [];
 
   if (error && !portfolioAssets?.length) {
-    return <PortfolioEmpty component={"AssetList"} />;
+    return <Welcome />;
   } else if (
     loading ||
     topAssetLoading ||
@@ -112,6 +113,10 @@ const Dashboard = () => {
                 ? renderMessage(CUDtype)
                 : null}
               {CUDerror ? renderMessage("error") : null}
+              <GettingStarted
+                portfolio={portfolioAssets[0]}
+                watchlistAssets={watchlistAssets}
+              />
 
               <Grid container spacing={1}>
                 <Grid item lg={4} xs={12}>
@@ -151,11 +156,13 @@ const Dashboard = () => {
             </Grid>
             <Grid item lg={3} xs={12}>
               <WatchListCompact watchlistAssets={watchlistAssets} />
-              <Goals
-                history={history}
-                performance={performance}
-                goals={goals}
-              />
+              <Box id="portfolio-goals">
+                <Goals
+                  history={history}
+                  performance={performance}
+                  goals={goals}
+                />
+              </Box>
 
               {history?.length ? <History history={history} /> : null}
               <Allocation performance={performance} assets={portfolioAssets} />

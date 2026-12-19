@@ -196,6 +196,9 @@ const ImportDialog = ({ open, onClose }) => {
           <Box sx={{ mt: 2 }}>
             <Alert severity={result.errors.length ? "warning" : "success"}>
               {result.imported} transaction(s) imported
+              {result.splitsAdded
+                ? `, ${result.splitsAdded} stock split(s) added from Yahoo Finance`
+                : ""}
               {result.skipped.length
                 ? `, ${result.skipped.length} already in the app`
                 : ""}
@@ -228,6 +231,9 @@ const ImportDialog = ({ open, onClose }) => {
               >
                 History recalculated: {rebuilt.months} month(s)
                 {rebuilt.from ? ` from ${rebuilt.from}` : ""}.
+                {rebuilt.splitsAdded
+                  ? ` ${rebuilt.splitsAdded} stock split(s) added.`
+                  : ""}
                 {rebuilt.missing.length
                   ? ` No past prices for ${rebuilt.missing.join(", ")}: valued at cost.`
                   : ""}
