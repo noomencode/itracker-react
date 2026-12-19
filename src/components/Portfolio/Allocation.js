@@ -15,20 +15,17 @@ const Allocation = (props) => {
     const totalValue = performance.valueWithCrypto;
     const data = [];
 
-    portfolioAssets.assets.forEach((ass) => {
-      const assetValue = ass.sharesAmount * ass.asset.priceInEur;
-
-      data.name = category;
-      if (category === "customType" && data[ass[category]]) {
-        data[ass[category]] += assetValue;
-      } else if (category === "customType") {
-        data[ass[category]] = assetValue;
-      } else if (data[ass.asset[category]]) {
-        data[ass.asset[category]] += assetValue;
-      } else if (category !== "customType") {
-        data[ass.asset[category]] = assetValue;
-      }
-    });
+    data.name = category;
+    //Sold holdings have no value to allocate.
+    portfolioAssets.assets
+      .filter((ass) => Number(ass.sharesAmount) > 1e-9)
+      .forEach((ass) => {
+        const assetValue = ass.sharesAmount * ass.asset.priceInEur;
+        const group =
+          (category === "customType" ? ass.customType : ass.asset[category]) ||
+          "Not described";
+        data[group] = (data[group] || 0) + assetValue;
+      });
     Object.keys(data).forEach((key) => {
       if (key !== "name") {
         data[key] = parseFloat(((data[key] / totalValue) * 100).toFixed(1));
