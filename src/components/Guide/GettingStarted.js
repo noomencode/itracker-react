@@ -49,7 +49,7 @@ const GettingStarted = ({ portfolio, watchlistAssets }) => {
       done: Boolean(
         portfolio?.goals?.some((g) => String(g.year) === String(now.getFullYear()))
       ),
-      action: { label: "Goals", scrollTo: "portfolio-goals" },
+      action: { label: "Set goals", scrollTo: "portfolio-goals", event: "open-goals" },
     },
     {
       label: "Watch an asset",
@@ -67,7 +67,10 @@ const GettingStarted = ({ portfolio, watchlistAssets }) => {
   };
   const run = (action) => {
     if (action.to) navigate(action.to);
-    else document.getElementById(action.scrollTo)?.scrollIntoView({ behavior: "smooth" });
+    else {
+      document.getElementById(action.scrollTo)?.scrollIntoView({ behavior: "smooth" });
+      if (action.event) window.dispatchEvent(new Event(action.event));
+    }
   };
 
   return (

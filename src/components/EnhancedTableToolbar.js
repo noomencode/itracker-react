@@ -20,7 +20,7 @@ import { deletePortfolioAssets } from "../actions/portfolioActions";
 import { deleteTransaction } from "../actions/transactionActions";
 
 function EnhancedTableToolbar(props) {
-  const { numSelected, selected, source } = props;
+  const { numSelected, selected, source, onToggleFilter, filterActive } = props;
   const dispatch = useDispatch();
   const [error, setError] = useState({ isError: false, message: "" });
   const [showForm, setShowForm] = useState(false);
@@ -97,7 +97,11 @@ function EnhancedTableToolbar(props) {
           </Tooltip>
         ) : null}
         <Tooltip title="Filter list">
-          <IconButton>
+          <IconButton
+            color="secondary"
+            onClick={onToggleFilter}
+            sx={filterActive ? { bgcolor: "rgba(0, 245, 159, 0.15)" } : undefined}
+          >
             <FilterListIcon />
           </IconButton>
         </Tooltip>
