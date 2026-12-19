@@ -87,7 +87,7 @@ const theme = createTheme({
     },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderBottom: "1px solid rgba(194, 224, 255, 0.07)" },
+        root: { borderBottom: "1px solid rgba(194, 224, 255, 0.07)", padding: "12px 10px" },
         head: {
           color: "#B2BAC2",
           fontSize: "0.72rem",

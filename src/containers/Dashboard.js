@@ -4,7 +4,6 @@ import History from "../components/Portfolio/History";
 import Allocation from "../components/Portfolio/Allocation";
 import Goals from "../components/Portfolio/Goals";
 import Loading from "../components/Loading";
-import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -108,7 +107,7 @@ const Dashboard = () => {
       <>
         <Box
           sx={{
-            maxWidth: 1600,
+            maxWidth: 2400,
             mx: "auto",
             px: { xs: 1.5, md: 3 },
             py: { xs: 2, md: 3 },
@@ -122,12 +121,30 @@ const Dashboard = () => {
             watchlistAssets={watchlistAssets}
           />
           <HeadlineStats performance={performance} portfolio={portfolioAssets[0]} />
-          <Grid container spacing={2.5}>
-            <Grid item lg={9} xs={12}>
+          {/* The holdings get the full width. Only on very wide screens, where
+              every column still fits, do the panels sit beside them. */}
+          <Box
+            sx={{
+              display: "grid",
+              gap: 2.5,
+              gridTemplateColumns: "minmax(0, 1fr)",
+              [WIDE]: { gridTemplateColumns: "minmax(0, 1fr) 360px" },
+            }}
+          >
+            <Box sx={{ minWidth: 0 }}>
               <AssetList assets={portfolioAssets} />
-            </Grid>
-            <Grid item lg={3} xs={12}>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            </Box>
+            <Box>
+              <Box
+                sx={{
+                  display: "grid",
+                  gap: 1.5,
+                  alignItems: "start",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                  [WIDE]: { gridTemplateColumns: "minmax(0, 1fr)" },
+                  "& > *": { minWidth: 0 },
+                }}
+              >
                 <Box id="portfolio-goals">
                   <Goals history={history} performance={performance} goals={goals} />
                 </Box>
@@ -138,12 +155,14 @@ const Dashboard = () => {
                 {history?.length ? <History history={history} /> : null}
                 <Allocation performance={performance} assets={portfolioAssets} />
               </Box>
-            </Grid>
-          </Grid>
+            </Box>
+          </Box>
         </Box>
       </>
     );
   }
 };
+
+const WIDE = "@media (min-width: 1900px)";
 
 export default Dashboard;

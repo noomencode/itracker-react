@@ -189,13 +189,22 @@ const Form = (props) => {
     setMessage({ show: true, severity: "error", message: text });
 
   //Calculated on submit, because currency may be unknown while typing.
+  //Only numbers that were changed are sent: a holding whose numbers are set
+  //by hand starts over from them, without its earlier transactions.
   const dataWithSpentInEur = (body) => {
     const original = formType === "Edit" ? selectedItem[0] : undefined;
-    if (original && body.spent === original.spent) return body;
-    return {
-      ...body,
-      spentInEur: toEur(body.spent),
-    };
+    const same = (a, b, tolerance) =>
+      Math.abs((Number(a) || 0) - (Number(b) || 0)) <= tolerance;
+    const result = { ...body };
+    if (original && same(body.sharesAmount, original.sharesAmount, 1e-8)) {
+      delete result.sharesAmount;
+    }
+    if (original && same(body.spent, original.spent, 0.005)) {
+      delete result.spent;
+      delete result.spentInEur;
+      return result;
+    }
+    return { ...result, spentInEur: toEur(body.spent) };
   };
 
   const dataForDividend = () => {

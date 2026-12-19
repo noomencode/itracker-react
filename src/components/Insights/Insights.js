@@ -210,17 +210,17 @@ const Insights = () => {
           color={colorOf(data.benchmarkTotal)}
           note={
             difference !== null
-              ? `You are ${difference >= 0 ? "ahead" : "behind"} by ${Math.abs(difference).toFixed(2)} points`
+              ? `Same months as your ${formatPercent(data.total)}, so you are ${Math.abs(difference).toFixed(1)} percentage points ${difference >= 0 ? "ahead" : "behind"}`
               : "Same period"
           }
-          help="The index over the same period, in EUR, dividends included."
+          help="What the index fund grew over exactly the same months as your portfolio growth, in EUR, dividends included. The difference is in percentage points: +30 % against +20 % is 10 points ahead."
         />
         <Figure
           label="Gain on money put in"
           value={formatEur((last.value || 0) - (last.invested || 0))}
           color={colorOf((last.value || 0) - (last.invested || 0))}
-          note={`Value ${formatEur(last.value)} · put in ${formatEur(last.invested)}`}
-          help="Current value minus the money you have put in after taking out what sales returned. Dividends received are not included."
+          note={`Value ${formatEur(last.value)} · net put in ${formatEur(last.invested)}`}
+          help="Current value minus the money you have put in, after taking out what sales returned, so profit from sales is included. Dividends received are not included."
         />
       </Grid>
 
