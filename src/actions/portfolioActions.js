@@ -192,18 +192,12 @@ export const calculatePortfolioPerformance = (data) => async (dispatch) => {
   // Create the formatted date string
   const formattedDate = `${year}-${month}-${day} ${hours}:${minutes}`;
 
-  const totalWorth = assets.reduce((acc, myAsset) => {
-    if (myAsset.asset.type !== "Cryptocurrency") {
-      acc += myAsset.sharesAmount * myAsset.asset.priceInEur;
-    }
-    return acc;
-  }, 0);
-  const totalSpent = assets.reduce((acc, myAsset) => {
-    if (myAsset.asset.type !== "Cryptocurrency") {
-      acc += myAsset.spentInEur;
-    }
-    return acc;
-  }, 0);
+  //All assets count, cryptocurrency included.
+  const totalWorth = assets.reduce(
+    (acc, myAsset) => acc + myAsset.sharesAmount * myAsset.asset.priceInEur,
+    0
+  );
+  const totalSpent = assets.reduce((acc, myAsset) => acc + (myAsset.spentInEur || 0), 0);
   const totalWorthWithCrypto = assets.reduce((acc, myAsset) => {
     acc += myAsset.sharesAmount * myAsset.asset.priceInEur;
     return acc;

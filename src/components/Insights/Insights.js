@@ -179,7 +179,7 @@ const Insights = () => {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Based on your transactions and the monthly history. Added older transactions? Recalculate
-        history on the Transactions page first. Cryptocurrency is not included.
+        history on the Transactions page first.
       </Typography>
 
       {!hasData ? (
