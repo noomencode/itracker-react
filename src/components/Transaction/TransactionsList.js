@@ -1,8 +1,13 @@
-import { Box, Typography, Divider, Button } from "@mui/material";
+import { Alert, Box, Typography, Divider, Button } from "@mui/material";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
+import FileUploadIcon from "@mui/icons-material/FileUpload";
+import HistoryIcon from "@mui/icons-material/History";
+import axios from "axios";
+import { getPortfolioAssets } from "../../actions/portfolioActions";
+import ImportDialog from "./ImportDialog";
 import TransactionsTable from "./TransactionsTable";
 import YearlySummary from "./YearlySummary";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getTransactions } from "../../actions/transactionActions";
 import {
@@ -13,6 +18,38 @@ import {
 const TransactionsList = () => {
   const dispatch = useDispatch();
   const { transactions } = useSelector((state) => state.transactionsList);
+  const [isImporting, setIsImporting] = useState(false);
+  const [rebuild, setRebuild] = useState({});
+  const { userInfo } = useSelector((state) => state.userLogin);
+
+  //Past months valued again from all transactions, for example after adding
+  //older transactions by hand.
+  const rebuildHistory = async () => {
+    if (
+      !window.confirm(
+        "Recalculate the portfolio history from your transactions? Every past month is valued again at that month's prices, and the history kept so far is replaced."
+      )
+    )
+      return;
+    setRebuild({ loading: true });
+    try {
+      const { data } = await axios.post(
+        "/api/portfolio/history/rebuild",
+        {},
+        { headers: { Authorization: `Bearer ${userInfo?.token}` } }
+      );
+      setRebuild({
+        message: `History recalculated: ${data.months} month(s)${data.from ? ` from ${data.from}` : ""}.${data.missing.length ? ` No past prices for ${data.missing.join(", ")}: valued at cost.` : ""}`,
+        severity: data.missing.length ? "warning" : "success",
+      });
+      dispatch(getPortfolioAssets({ silent: true }));
+    } catch (e) {
+      setRebuild({
+        message: e.response?.data?.message || e.message,
+        severity: "error",
+      });
+    }
+  };
   let rows;
 
   if (transactions?.length) {
@@ -74,6 +111,25 @@ const TransactionsList = () => {
           >
             Transactions
           </Typography>
+          <Button
+            size="small"
+            color="secondary"
+            startIcon={<FileUploadIcon />}
+            onClick={() => setIsImporting(true)}
+          >
+            Import CSV
+          </Button>
+          {transactions?.length ? (
+            <Button
+              size="small"
+              color="secondary"
+              startIcon={<HistoryIcon />}
+              disabled={rebuild.loading}
+              onClick={rebuildHistory}
+            >
+              {rebuild.loading ? "Recalculating..." : "Recalculate history"}
+            </Button>
+          ) : null}
           {transactions?.length ? (
             <Button
               size="small"
@@ -86,6 +142,16 @@ const TransactionsList = () => {
           ) : null}
         </Box>
         <Divider />
+        {rebuild.message && (
+          <Alert
+            severity={rebuild.severity}
+            sx={{ mt: 1 }}
+            onClose={() => setRebuild({})}
+          >
+            {rebuild.message}
+          </Alert>
+        )}
+        <ImportDialog open={isImporting} onClose={() => setIsImporting(false)} />
         <YearlySummary transactions={transactions} />
         {rows?.length ? <TransactionsTable rows={rows} /> : null}
       </Box>

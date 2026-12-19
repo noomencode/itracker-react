@@ -89,7 +89,7 @@ const History = (props) => {
                   </ListItemIcon>
                   <ListItemText
                     primary={"Date"}
-                    secondary={`${hist.date}`}
+                    secondary={new Date(hist.date).toISOString().slice(0, 10)}
                     primaryTypographyProps={{ variant: "h6" }}
                     secondaryTypographyProps={{ variant: "h5" }}
                   ></ListItemText>
