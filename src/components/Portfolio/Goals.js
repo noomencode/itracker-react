@@ -17,6 +17,8 @@ import KeyboardDoubleArrowUpIcon from "@mui/icons-material/KeyboardDoubleArrowUp
 import AllocationChart from "./AllocationChart";
 import { useTheme } from "@mui/material/styles";
 import LinearProgress from "@mui/material/LinearProgress";
+import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
+import AppDialog from "../AppDialog";
 
 const Goals = (props) => {
   const [open, setOpen] = useState(false);
@@ -197,22 +199,32 @@ const Goals = (props) => {
         </Typography>
       </CardContent>
 
-      {open && editing ? (
-        <Box
-          component="form"
-          onSubmit={saveGoals}
-          sx={{
-            background: "transparent",
-            p: 2,
-            mb: "5px",
-            borderRadius: "5px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 2,
-          }}
-        >
-          <Typography variant="h6">{`Goals for ${currentYear}`}</Typography>
+      <AppDialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        onSubmit={saveGoals}
+        noValidate={false}
+        busy={saving}
+        maxWidth="xs"
+        icon={<FlagOutlinedIcon />}
+        title={`Goals for ${currentYear}`}
+        subtitle="Follow your progress on the dashboard."
+        actions={
+          <>
+            <Button onClick={() => setEditing(false)} disabled={saving} sx={{ color: "text.secondary" }}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="contained" color="secondary" disabled={saving}>
+              Save goals
+            </Button>
+          </>
+        }
+      >
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+          {error ? <Alert severity="error">{error}</Alert> : null}
           <TextField
+            autoFocus
+            fullWidth
             label="Money to invest this year"
             type="number"
             size="small"
@@ -225,6 +237,7 @@ const Goals = (props) => {
             InputProps={{ endAdornment: <InputAdornment position="end">€</InputAdornment> }}
           />
           <TextField
+            fullWidth
             label="Value growth this year"
             type="number"
             size="small"
@@ -236,18 +249,9 @@ const Goals = (props) => {
             inputProps={{ step: "any", inputMode: "decimal" }}
             InputProps={{ endAdornment: <InputAdornment position="end">€</InputAdornment> }}
           />
-          {error ? <Alert severity="error">{error}</Alert> : null}
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <Button type="submit" variant="contained" color="secondary" disabled={saving}>
-              Save goals
-            </Button>
-            <Button color="secondary" onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </Box>
         </Box>
-      ) : null}
-      {open && !editing && !thisYearGoals ? (
+      </AppDialog>
+      {open && !thisYearGoals ? (
         <Box sx={{ p: 2 }}>
           <Typography variant="body2" color="text.secondary" gutterBottom>
             {`No goals set for ${currentYear}. Set how much you want to invest and how much your portfolio should grow, and follow your progress here.`}
@@ -257,7 +261,7 @@ const Goals = (props) => {
           </Button>
         </Box>
       ) : null}
-      {open && !editing && thisYearGoals ? (
+      {open && thisYearGoals ? (
         <Box
           sx={{
             background: "transparent",

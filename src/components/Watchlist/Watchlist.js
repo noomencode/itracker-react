@@ -13,7 +13,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { getWatchlistAssets } from "../../actions/watchlistActions";
 
 const Watchlist = (props) => {
-  const [isAdding, setIsAdding] = React.useState(true);
+  const [isAdding, setIsAdding] = React.useState(false);
   let rows = [];
   const { watchlistAssets } = props;
 
@@ -88,16 +88,14 @@ const Watchlist = (props) => {
                   title="Add your first asset"
                   text="Search by name or ticker. The target price and comment are optional and can be changed later."
                 >
-                  {!isAdding && (
-                    <Button
-                      variant="contained"
-                      color="secondary"
-                      startIcon={<AddCircleOutlineIcon />}
-                      onClick={() => setIsAdding(true)}
-                    >
-                      Add to watchlist
-                    </Button>
-                  )}
+                  <Button
+                    variant="contained"
+                    color="secondary"
+                    startIcon={<AddCircleOutlineIcon />}
+                    onClick={() => setIsAdding(true)}
+                  >
+                    Add to watchlist
+                  </Button>
                 </GuideCard>
               </Grid>
             </Grid>

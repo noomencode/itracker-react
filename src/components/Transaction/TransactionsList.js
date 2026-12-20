@@ -9,6 +9,7 @@ import HistoryIcon from "@mui/icons-material/History";
 import axios from "axios";
 import { getPortfolioAssets } from "../../actions/portfolioActions";
 import ImportDialog from "./ImportDialog";
+import ConfirmationDialog from "../ConfirmationDialog";
 import TransactionsTable from "./TransactionsTable";
 import YearlySummary from "./YearlySummary";
 import React, { useEffect, useState } from "react";
@@ -47,13 +48,9 @@ const TransactionsList = () => {
 
   //Past months valued again from all transactions, for example after adding
   //older transactions by hand.
+  const [confirmRebuild, setConfirmRebuild] = useState(false);
   const rebuildHistory = async () => {
-    if (
-      !window.confirm(
-        "Recalculate the portfolio history from your transactions? Every past month is valued again at that month's prices, and the history kept so far is replaced."
-      )
-    )
-      return;
+    setConfirmRebuild(false);
     setRebuild({ loading: true });
     try {
       const { data } = await axios.post(
@@ -151,7 +148,7 @@ const TransactionsList = () => {
               color="secondary"
               startIcon={<HistoryIcon />}
               disabled={rebuild.loading}
-              onClick={rebuildHistory}
+              onClick={() => setConfirmRebuild(true)}
             >
               {rebuild.loading ? "Recalculating..." : "Recalculate history"}
             </Button>
@@ -178,6 +175,15 @@ const TransactionsList = () => {
           </Alert>
         )}
         <ImportDialog open={isImporting} onClose={() => setIsImporting(false)} />
+        <ConfirmationDialog
+          dialogOpen={confirmRebuild}
+          handleDialogClose={() => setConfirmRebuild(false)}
+          handleConfirm={rebuildHistory}
+          destructive={false}
+          title="Recalculate portfolio history?"
+          description="Every past month is valued again from your transactions at that month's prices. The history kept so far is replaced."
+          confirmLabel="Recalculate"
+        />
         {!transactions?.length && !loading ? (
           <Box sx={{ mt: 2 }}>
             <Box sx={{ textAlign: "center", my: 3 }}>

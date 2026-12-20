@@ -1,26 +1,21 @@
 import * as React from "react";
-import Avatar from "@mui/material/Avatar";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Link from "@mui/material/Link";
+import PersonAddAlt1OutlinedIcon from "@mui/icons-material/PersonAddAlt1Outlined";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
-import Grid from "@mui/material/Grid";
-import Box from "@mui/material/Box";
-import Card from "@mui/material/Card";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import Typography from "@mui/material/Typography";
-import Container from "@mui/material/Container";
 import axios from "axios";
 import { login } from "../actions/userActions";
-import Message from "../components/Message";
-import { useDispatch, useSelector } from "react-redux";
-import { useTheme } from "@mui/material/styles";
+import { useDispatch } from "react-redux";
+import AuthCard from "../components/AuthCard";
 
 export default function SignUp() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const theme = useTheme();
   const [error, setError] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
@@ -29,6 +24,7 @@ export default function SignUp() {
     const password = formData.get("password");
     const email = formData.get("email");
 
+    setSaving(true);
     try {
       //The server creates the portfolio for the new user.
       await axios.post("/api/users", {
@@ -42,104 +38,75 @@ export default function SignUp() {
     } catch (error) {
       setError(error.response?.data?.message || error.message);
     }
+    setSaving(false);
   };
 
   return (
-    <Container
-      component="main"
-      maxWidth="xs"
-      sx={{
-        background: theme.palette.customGradientBackground,
-        p: 2,
-        mt: 2,
-        borderRadius: "5px",
-      }}
+    <AuthCard
+      icon={<PersonAddAlt1OutlinedIcon />}
+      title="Create an account"
+      subtitle="Track your investments, sales and dividends in one place."
+      footer={
+        <>
+          {"Already have an account? "}
+          <Link component={RouterLink} to="/login" color="secondary.main" underline="hover" sx={{ fontWeight: 600 }}>
+            Sign in
+          </Link>
+        </>
+      }
     >
-      {/* <Card sx={{ p: 2, mt: 2 }}> */}
+      {error ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      ) : null}
       <Box
-        sx={{
-          marginTop: 2,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-        }}
+        component="form"
+        noValidate
+        onSubmit={handleSubmit}
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
-        <Avatar sx={{ m: 1, bgcolor: "secondary.main" }}>
-          <LockOutlinedIcon />
-        </Avatar>
-        <Typography component="h1" variant="h5">
-          Sign up
-        </Typography>
-        {error ? <Message severity="error" message={error} /> : null}
-        <Box component="form" noValidate onSubmit={handleSubmit} sx={{ mt: 3 }}>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <TextField
-                color="secondary"
-                required
-                fullWidth
-                id="name"
-                label="Name"
-                name="name"
-                autoComplete="name"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                color="secondary"
-                required
-                fullWidth
-                id="email"
-                label="Email Address"
-                name="email"
-                autoComplete="email"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                color="secondary"
-                required
-                fullWidth
-                name="password"
-                label="Password"
-                type="password"
-                id="password"
-                autoComplete="new-password"
-                inputProps={{ minLength: 8 }}
-                helperText="At least 8 characters"
-              />
-            </Grid>
-          </Grid>
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            sx={{
-              mt: 3,
-              mb: 2,
-              ":hover": {
-                bgcolor: "secondary.main", // theme.palette.primary.main
-                color: "primary.main",
-              },
-            }}
-          >
-            Sign Up
-          </Button>
-          <Grid container justifyContent="flex-end">
-            <Grid item>
-              <Link
-                color="text.primary"
-                component={RouterLink}
-                to="/login"
-                variant="body2"
-              >
-                Already have an account? Sign in
-              </Link>
-            </Grid>
-          </Grid>
-        </Box>
+        <TextField
+          required
+          fullWidth
+          id="name"
+          label="Name"
+          name="name"
+          autoComplete="name"
+          autoFocus
+        />
+        <TextField
+          required
+          fullWidth
+          id="email"
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+        />
+        <TextField
+          required
+          fullWidth
+          name="password"
+          label="Password"
+          type="password"
+          id="password"
+          autoComplete="new-password"
+          inputProps={{ minLength: 8 }}
+          helperText="At least 8 characters"
+        />
+        <Button
+          type="submit"
+          fullWidth
+          size="large"
+          variant="contained"
+          color="secondary"
+          disabled={saving}
+          sx={{ mt: 1 }}
+        >
+          Create account
+        </Button>
       </Box>
-      {/* </Card> */}
-    </Container>
+    </AuthCard>
   );
 }

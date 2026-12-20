@@ -43,11 +43,13 @@ export const createAsset = (body, source) => async (dispatch, getState) => {
       config
     );
     dispatch({ type: ASSET_ADD_SUCCESS, payload: assetData });
-    source !== "watchlist"
-      ? dispatch(addAssetToPortfolio(body, assetData.data._id))
-      : dispatch(addAssetToWatchlist(body, assetData.data._id));
+    //true when saved, otherwise the error message for the form.
+    return source !== "watchlist"
+      ? await dispatch(addAssetToPortfolio(body, assetData.data._id))
+      : await dispatch(addAssetToWatchlist(body, assetData.data._id));
   } catch (error) {
     dispatch({ type: ASSET_ADD_FAIL });
+    return error.response?.data?.message || error.message;
   }
 };
 

@@ -1,23 +1,29 @@
 import * as React from "react";
 import {
-  Card,
+  Alert,
   Box,
-  TextField,
-  MenuItem,
   Button,
-  Typography,
+  CircularProgress,
+  FormLabel,
   Grid,
-  IconButton,
-  Chip,
+  InputAdornment,
+  MenuItem,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
 } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
 import EditIcon from "@mui/icons-material/Edit";
 import AddIcon from "@mui/icons-material/Add";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import PaymentsIcon from "@mui/icons-material/Payments";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import StockField from "./StockField";
+import AppDialog from "./AppDialog";
+import TickerBadge from "./TickerBadge";
 import { createAsset } from "../actions/assetActions";
 import { editPortfolioAsset } from "../actions/portfolioActions";
 import { useDispatch } from "react-redux";
-import Message from "./Message";
 import { editWatchlistAsset } from "../actions/watchlistActions";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -26,12 +32,23 @@ import {
   createTransaction,
   editTransaction,
 } from "../actions/transactionActions";
-import { useTheme } from "@mui/material/styles";
-
-import InputAdornment from "@mui/material/InputAdornment";
 
 import axios from "axios";
 import dayjs from "dayjs";
+
+//Words for the dialog, by what is added or changed.
+const ICONS = {
+  transactions: <SwapHorizIcon />,
+  dividend: <PaymentsIcon />,
+  watchlist: <VisibilityIcon />,
+};
+const submitLabel = (formType, formContext) => {
+  if (formType === "Edit") return "Save changes";
+  if (formContext === "transactions") return "Save transaction";
+  if (formContext === "dividend") return "Save dividend";
+  if (formContext === "watchlist") return "Add to watchlist";
+  return "Add to portfolio";
+};
 
 //Dates are sent as the calendar day picked ("2026-07-10"). Sending the
 //picker's local midnight would arrive as the previous day in UTC.
@@ -59,14 +76,13 @@ const Form = (props) => {
     severity: "",
     message: "",
   });
-  const theme = useTheme();
 
   const dispatch = useDispatch();
   //Creates dynamic state object from props
   const initialState = {};
   fields.forEach((field) => {
     if (field.type !== "Asset") {
-      if (field.type === "Dropdown") {
+      if (field.type === "Dropdown" || field.type === "Segmented") {
         initialState[field.name] =
           selectedItem?.[0]?.[field.name] || field.defaultSelect || "";
       } else if (formType === "Edit") {
@@ -275,275 +291,281 @@ const Form = (props) => {
       return;
     }
 
+    //true when saved, otherwise the error message. The form closes when saved.
+    let result;
+    let failText = "Nothing was saved";
     if (formType === "Edit" && selectedItem?.length === 1) {
-      if (formContext === "watchlist") dispatch(editWatchlistAsset(body));
+      if (formContext === "watchlist")
+        result = await dispatch(editWatchlistAsset(body));
       else if (formContext === "portfolio")
-        dispatch(editPortfolioAsset(dataWithSpentInEur(body)));
+        result = await dispatch(editPortfolioAsset(dataWithSpentInEur(body)));
       else if (formContext === "transactions") {
-        const result = await dispatch(
+        result = await dispatch(
           editTransaction(withDays(dataForEditedTransaction(body)))
         );
-        if (result !== true) showError(result);
       }
     } else if (
       formType === "Add" &&
       selectedItem?.length === 1 &&
       formContext === "transactions"
     ) {
-      //Need some function that creates data for this and need two dispatches..
       const transactionsBody = dataForNewTransaction();
-      const result = await dispatch(
-        createTransaction(withDays(transactionsBody))
-      );
-      if (result !== true) showError(`Transaction was not saved: ${result}`);
+      result = await dispatch(createTransaction(withDays(transactionsBody)));
+      failText = "Transaction was not saved";
     } else if (
       formType === "Add" &&
       selectedItem?.length === 1 &&
       formContext === "dividend"
     ) {
-      //dispatch addDividend here / first add dividend to transactions, then to asset, pretty much like transaction works.
+      //Saved as a transaction, the server adds it to the holding.
       const dividendBody = dataForDividend();
-      const result = await dispatch(createTransaction(withDays(dividendBody)));
-      if (result !== true) showError(`Dividend was not saved: ${result}`);
+      result = await dispatch(createTransaction(withDays(dividendBody)));
+      failText = "Dividend was not saved";
     } else if (formType === "Add") {
-      dispatch(createAsset(withDays(dataWithSpentInEur(body)), formContext));
+      if (!formValues.ticker) {
+        showError("Choose an asset from the search results first.");
+        return;
+      }
+      result = await dispatch(
+        createAsset(withDays(dataWithSpentInEur(body)), formContext)
+      );
+      failText = "Asset was not added";
+    }
+    if (result === true) handleClose?.();
+    else
+      showError(
+        typeof result === "string" && result ? `${failText}: ${result}` : `${failText}.`
+      );
+  };
+
+  //Half a row for small fields on wider screens, a full row otherwise.
+  const width = (field) =>
+    field.size === "small" ? { xs: 12, sm: 6 } : { xs: 12 };
+
+  const renderField = (field) => {
+    const textFieldProps = {
+      fullWidth: true,
+      variant: "outlined",
+      size: "small",
+      type: field.inputType === "number" ? "number" : undefined,
+      label: field.label,
+      onChange: handleInputChange,
+      value: formValues[field.name] ?? "",
+      required: field.required,
+      id: field.id,
+      name: field.name,
+      inputProps:
+        field.inputType === "number" || field.type === "Expense"
+          ? { inputMode: "decimal", step: "any", min: 0 }
+          : undefined,
+    };
+    switch (field.type) {
+      case "Asset":
+        return formType === "Edit" ? (
+          <TextField {...textFieldProps} />
+        ) : (
+          <StockField handleNewAsset={handleAssetChange} autoFocus />
+        );
+      case "Text":
+        return <TextField {...textFieldProps} />;
+      case "Number":
+        return <TextField {...textFieldProps} />;
+      case "TargetPrice":
+        return (
+          <TextField
+            {...textFieldProps}
+            helperText={
+              quote.regularMarketPrice
+                ? `Now ${quote.regularMarketPrice} ${displayCurrency}`
+                : undefined
+            }
+            InputProps={
+              displayCurrency
+                ? {
+                    endAdornment: (
+                      <InputAdornment position="end">{displayCurrency}</InputAdornment>
+                    ),
+                  }
+                : undefined
+            }
+          />
+        );
+      case "Dropdown":
+        return (
+          <TextField {...textFieldProps} select>
+            {field.menuItems.map((i) => (
+              <MenuItem key={i} value={i}>
+                {i}
+              </MenuItem>
+            ))}
+          </TextField>
+        );
+      case "Segmented":
+        return (
+          <Box>
+            <FormLabel
+              id={`${field.id}-label`}
+              sx={{ display: "block", fontSize: "0.75rem", mb: 0.5, ml: 0.25 }}
+            >
+              {field.label}
+            </FormLabel>
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              size="small"
+              aria-labelledby={`${field.id}-label`}
+              value={formValues[field.name]}
+              onChange={(e, value) => {
+                if (value) setFormValues({ ...formValues, [field.name]: value });
+              }}
+              sx={{ height: 40 }}
+            >
+              {field.menuItems.map((i) => (
+                <ToggleButton key={i} value={i}>
+                  {i}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </Box>
+        );
+      case "Date":
+        return (
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <DatePicker
+              label={field.label || "Date"}
+              value={formValues[field.name] || null}
+              onChange={(newValue) => {
+                setFormValues({ ...formValues, [field.name]: newValue });
+              }}
+              disableFuture
+              inputFormat="YYYY-MM-DD"
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  fullWidth
+                  size="small"
+                  required
+                  id={field.id}
+                  name={field.name}
+                />
+              )}
+            />
+          </LocalizationProvider>
+        );
+      case "Disabled": {
+        //Calculated from the amount and the number of shares.
+        const value = Number(formValues[field.name]);
+        return (
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "baseline",
+              justifyContent: "space-between",
+              px: 1.75,
+              py: 1.25,
+              borderRadius: "10px",
+              border: "1px dashed rgba(194, 224, 255, 0.16)",
+              bgcolor: "rgba(194, 224, 255, 0.03)",
+            }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {field.label}
+            </Typography>
+            <Typography sx={{ fontWeight: 600 }}>
+              {value > 0 ? `${value} ${displayCurrency || ""}`.trim() : "—"}
+            </Typography>
+          </Box>
+        );
+      }
+      case "Expense":
+        return (
+          <TextField
+            {...textFieldProps}
+            InputProps={
+              displayCurrency
+                ? {
+                    endAdornment: (
+                      <InputAdornment position="end">{displayCurrency}</InputAdornment>
+                    ),
+                  }
+                : undefined
+            }
+          />
+        );
+      default:
+        return null;
     }
   };
 
-  const renderField = (fields) =>
-    fields.map((field) => {
-      const TextFieldProps = {
-        sx: { width: { lg: "100%" } },
-        color: "secondary",
-        variant: "outlined",
-        size: "small",
-        type: field.inputType === "number" ? field.inputType : undefined,
-        label: field.label,
-        onChange: handleInputChange,
-        value: formValues[field.name],
-        required: field.required,
-        id: field.id,
-        name: field.name,
-      };
-      switch (field.type) {
-        case "Asset":
-          return (
-            <Grid
-              key={field.name}
-              item
-              lg={field.size === "small" ? 3 : 4}
-              xs={12}
-            >
-              {" "}
-              {formType === "Edit" ? (
-                <TextField
-                  {...TextFieldProps}
-                  inputMode="decimal"
-                  min={0}
-                  defaultValue={
-                    selectedItem ? selectedItem[0]?.name : undefined
-                  }
-                />
-              ) : (
-                <StockField handleNewAsset={handleAssetChange} />
-              )}
-            </Grid>
-          );
-        case "Text":
-          return (
-            <Grid
-              key={field.name}
-              item
-              lg={field.size === "small" ? 3 : 4}
-              xs={12}
-            >
-              <TextField {...TextFieldProps} />
-            </Grid>
-          );
-        case "Number":
-          return (
-            <Grid
-              key={field.name}
-              item
-              lg={field.size === "small" ? 3 : 4}
-              xs={12}
-            >
-              <TextField {...TextFieldProps} />
-            </Grid>
-          );
-        case "TargetPrice":
-          return (
-            <Grid
-              key={field.name}
-              item
-              lg={field.size === "small" ? 3 : 4}
-              xs={12}
-            >
-              <TextField
-                {...TextFieldProps}
-                helperText={
-                  quote.regularMarketPrice
-                    ? `Current price: ${quote.regularMarketPrice}`
-                    : undefined
-                }
-              />
-            </Grid>
-          );
-        case "Dropdown":
-          return (
-            <Grid
-              key={field.name}
-              item
-              lg={field.size === "small" ? 3 : 4}
-              xs={12}
-            >
-              <TextField {...TextFieldProps} select>
-                {field.menuItems.map((i) => {
-                  return (
-                    <MenuItem key={i} value={i}>
-                      {i}
-                    </MenuItem>
-                  );
-                })}
-              </TextField>
-            </Grid>
-          );
-        case "Date":
-          return (
-            <Grid key={field.name} item lg={2} xs={12}>
-              <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                  color="secondary"
-                  size="small"
-                  label={field.label || "Date of transaction"}
-                  value={formValues[field.name]}
-                  onChange={(newValue) => {
-                    setFormValues({ ...formValues, [field.name]: newValue });
-                  }}
-                  renderInput={(params) => <TextField {...params} />}
-                  variant="outlined"
-                  required
-                  id="transactionDate"
-                  name="transactionDate"
-                ></DatePicker>
-              </LocalizationProvider>
-            </Grid>
-          );
-        case "Disabled":
-          return (
-            <Grid
-              key={field.name}
-              item
-              lg={field.size === "small" ? 3 : 4}
-              xs={12}
-            >
-              <TextField {...TextFieldProps} disabled />
-            </Grid>
-          );
-        case "Expense":
-          return (
-            <Grid
-              key={field.name}
-              item
-              lg={field.size === "small" ? 3 : 4}
-              xs={12}
-            >
-              <TextField
-                {...TextFieldProps}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      {displayCurrency}
-                    </InputAdornment>
-                  ),
-                }}
-              />
-            </Grid>
-          );
-        default:
-          return null;
-      }
-    });
+  //Who the form is about: the chosen asset, or the one being changed.
+  const item = selectedItem?.[0];
+  const subject =
+    formType === "Add" && formContext !== "transactions" && formContext !== "dividend"
+      ? formValues.ticker
+        ? { name: formValues.name, ticker: formValues.ticker }
+        : null
+      : item
+      ? { name: item.name, ticker: item.ticker }
+      : null;
+  const subtitle = subject ? (
+    <>
+      <TickerBadge ticker={subject.ticker} size={22} />
+      <Box component="span" sx={{ color: "text.primary", fontWeight: 500 }}>
+        {subject.name}
+      </Box>
+      {subject.ticker ? <Box component="span">{subject.ticker}</Box> : null}
+      {formType === "Add" && quote.regularMarketPrice ? (
+        <Box component="span">{`· ${quote.regularMarketPrice} ${displayCurrency}`}</Box>
+      ) : null}
+    </>
+  ) : formType === "Add" ? (
+    "Search by name or ticker, then fill in the details."
+  ) : null;
+
+  const needsAsset = fields.some((f) => f.type === "Asset") && formType === "Add";
 
   return (
-    <Box
-      sx={{
-        background: theme.palette.customGradientBackground,
-        p: 1,
-        borderRadius: "5px",
-      }}
+    <AppDialog
+      open
+      onClose={() => handleClose?.()}
+      title={formTitle}
+      subtitle={subtitle}
+      icon={formType === "Edit" ? <EditIcon /> : ICONS[formContext] || <AddIcon />}
+      onSubmit={handleSubmit}
+      busy={saving}
+      actions={
+        <>
+          <Button color="inherit" onClick={() => handleClose?.()} disabled={saving} sx={{ color: "text.secondary" }}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            color="secondary"
+            disabled={saving || (needsAsset && !formValues.ticker)}
+            startIcon={
+              saving ? <CircularProgress size={16} color="inherit" /> : null
+            }
+            sx={{ minWidth: 140 }}
+          >
+            {submitLabel(formType, formContext)}
+          </Button>
+        </>
+      }
     >
       {message.show ? (
-        <Message severity={message.severity} message={message.message} />
+        <Alert severity={message.severity || "error"} sx={{ mb: 2 }}>
+          {message.message}
+        </Alert>
       ) : null}
-      <Box
-        sx={{
-          m: 2,
-          display: "flex",
-          justifyContent: "space-between",
-        }}
-      >
-        <Typography
-          sx={{ mr: 1 }}
-          variant="h5"
-          color="text.primary"
-          gutterBottom
-        >
-          {formTitle}
-        </Typography>
-        {formType === "Edit" ? (
-          <Chip
-            sx={{ borderRadius: "4px" }}
-            variant="outlined"
-            label={selectedItem[0]?.name || "You need to select an asset first"}
-          />
-        ) : formType === "Add" && formValues.ticker ? (
-          <Grid item lg={1} xs={12}>
-            <Chip
-              color="secondary"
-              sx={{ borderRadius: "4px", width: { lg: "100%" } }}
-              variant="outlined"
-              label={formValues.ticker}
-            />
+      <Grid container spacing={2}>
+        {fields.map((field) => (
+          <Grid key={field.name} item {...width(field)}>
+            {renderField(field)}
           </Grid>
-        ) : null}
-        <Box sx={{ flexGrow: 1 }}></Box>
-        <IconButton onClick={() => handleClose?.()}>
-          <CloseIcon />
-        </IconButton>
-      </Box>
-      <Box
-        component="form"
-        sx={{
-          m: 2,
-        }}
-        noValidate
-        autoComplete="off"
-        onSubmit={handleSubmit}
-      >
-        <Grid container spacing={2}>
-          {renderField(fields)}
-          <Grid item lg={2} xs={12}>
-            <Button
-              startIcon={formType === "Add" ? <AddIcon /> : <EditIcon />}
-              sx={{
-                ml: 1,
-                ":hover": {
-                  bgcolor: "#000000",
-                  color: "secondary.main",
-                },
-              }}
-              type="submit"
-              disabled={saving}
-              color="inherit"
-              variant="outlined"
-            >
-              {formType === "Add" ? "Add" : "Update"}
-            </Button>
-          </Grid>
-        </Grid>
-      </Box>
-    </Box>
+        ))}
+      </Grid>
+    </AppDialog>
   );
 };
 
