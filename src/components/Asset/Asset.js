@@ -1,56 +1,70 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { styled } from "@mui/material/styles";
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
-import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
-import Typography from "@mui/material/Typography";
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
-import Grid from "@mui/material/Grid";
-import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
-import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
-import PercentIcon from "@mui/icons-material/Percent";
-import LeaderboardIcon from "@mui/icons-material/Leaderboard";
+import { Box, Typography } from "@mui/material";
 import { handleAssetDialog } from "../../actions/assetActions";
 import { formatPrice } from "../../utilities/formatPrice";
+import AppDialog, { DialogSection } from "../AppDialog";
+import TickerBadge from "../TickerBadge";
 
-const BootstrapDialog = styled(Dialog)(({ theme }) => ({
-  "& .MuiDialogContent-root": {
-    padding: theme.spacing(4),
-    //maxWidth: "500px",
-    //width: "400px",
-  },
-}));
-
-const BootstrapDialogTitle = (props) => {
-  const { children, onClose, ...other } = props;
-
-  return (
-    <DialogTitle sx={{ m: 0, p: 2 }} {...other}>
-      {children}
-      {onClose ? (
-        <IconButton
-          aria-label="close"
-          onClick={onClose}
-          sx={{
-            position: "absolute",
-            right: 8,
-            top: 8,
-            color: (theme) => theme.palette.grey[500],
-          }}
-        >
-          <CloseIcon />
-        </IconButton>
-      ) : null}
-    </DialogTitle>
-  );
+const signColor = (value) =>
+  !Number.isFinite(Number(value)) || Number(value) === 0
+    ? "text.primary"
+    : Number(value) > 0
+    ? "secondary.main"
+    : "error.main";
+const money = (value, currency, sign = false) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "N/A";
+  const text = number.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${sign && number > 0 ? "+" : ""}${text} ${currency}`;
 };
 
+//One figure: a label and its value.
+const Stat = ({ label, value, color, highlight }) => (
+  <Box
+    sx={{
+      p: 1.5,
+      borderRadius: "12px",
+      minWidth: 0,
+      border: highlight ? "1px solid rgba(0,245,159,0.25)" : "1px solid rgba(194, 224, 255, 0.08)",
+      background: highlight
+        ? "linear-gradient(160deg, rgba(0,245,159,0.12), rgba(17,30,49,0.6) 60%)"
+        : "rgba(6, 17, 30, 0.35)",
+    }}
+  >
+    <Typography sx={{ color: "text.secondary", fontSize: "0.75rem" }}>{label}</Typography>
+    <Typography
+      sx={{
+        fontWeight: 700,
+        fontSize: "1.05rem",
+        color: color || "text.primary",
+        mt: 0.25,
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+      }}
+    >
+      {value}
+    </Typography>
+  </Box>
+);
+
+const StatGrid = ({ children }) => (
+  <Box
+    sx={{
+      display: "grid",
+      gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))" },
+      gap: 1,
+    }}
+  >
+    {children}
+  </Box>
+);
+
+//The details of one holding, opened from the asset list.
 export default function AssetDialog({ ticker }) {
   const dispatch = useDispatch();
   const assetDialog = useSelector((state) => state.assetDialog);
@@ -85,8 +99,8 @@ export default function AssetDialog({ ticker }) {
     marketcap,
   } = selectedAsset[0].asset;
 
-  const profit = (sharesAmount * price - spent).toFixed(2);
-  const sharesWorth = (price * sharesAmount).toFixed(2);
+  const profit = sharesAmount * price - spent;
+  const sharesWorth = price * sharesAmount;
   //In EUR, so that it includes gains and losses from the exchange rate.
   const profitEur = sharesAmount * priceInEur - (spentInEur || 0);
   const totalReturnEur =
@@ -95,196 +109,103 @@ export default function AssetDialog({ ticker }) {
   const currency =
     !assetCurrency || assetCurrency === "SEK" ? "EUR" : assetCurrency;
   const avgPurchasePrice = sharesAmount
-    ? formatPrice(spent / sharesAmount)
+    ? `${formatPrice(spent / sharesAmount)} ${currency}`
     : "N/A";
+  const change = Number(dailyChange || 0);
 
   const handleClose = () => {
     dispatch(handleAssetDialog(false, ticker));
   };
 
-  const Item = (props) => {
-    return (
-      <ListItem disablePadding>
-        {props.icon || null}
-        <ListItemText
-          primary={`${props.title}`}
-          secondary={`${props.value}`}
-          primaryTypographyProps={{ variant: "h6" }}
-          secondaryTypographyProps={{ variant: "h5", color: props.color }}
-        ></ListItemText>
-      </ListItem>
-    );
-  };
+  const fundamentals = [
+    ["Trailing P/E", trailingPE ? Number(trailingPE).toFixed(2) : "N/A"],
+    ["Price to book", priceToBook ? Number(priceToBook).toFixed(2) : "N/A"],
+    [
+      "Dividend yield",
+      trailingAnnualDividendYield
+        ? `${(trailingAnnualDividendYield * 100).toFixed(2)} %`
+        : "N/A",
+    ],
+    ["52 week low", fiftyTwoWeekLow ? formatPrice(fiftyTwoWeekLow) : "N/A"],
+    ["52 week high", fiftyTwoWeekHigh ? formatPrice(fiftyTwoWeekHigh) : "N/A"],
+    [
+      "Market cap",
+      marketcap
+        ? new Intl.NumberFormat("en", {
+            notation: "compact",
+            maximumFractionDigits: 2,
+          }).format(marketcap)
+        : "N/A",
+    ],
+    ["Analyst rating", averageAnalystRating || "N/A"],
+  ];
 
   return (
-    <>
-      <BootstrapDialog
-        onClose={handleClose}
-        aria-labelledby="customized-dialog-title"
-        open={dialog.dialogOpen}
-        sx={{ textAlign: "center" }}
-      >
-        <BootstrapDialogTitle
-          id="customized-dialog-title"
-          onClose={handleClose}
-          sx={{ fontWeight: 800, fontSize: "1.2em" }}
+    <AppDialog
+      open={Boolean(dialog.dialogOpen)}
+      onClose={handleClose}
+      maxWidth="sm"
+      tone="plain"
+      icon={<TickerBadge ticker={ticker} size={42} />}
+      title={name}
+      subtitle={
+        <>
+          <Box component="span">{ticker}</Box>
+          <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
+            {`${formatPrice(price)} ${currency}`}
+          </Box>
+          <Box component="span" sx={{ color: signColor(change), fontWeight: 600 }}>
+            {`${change > 0 ? "+" : ""}${change.toFixed(2)} % today`}
+          </Box>
+        </>
+      }
+    >
+      <DialogSection title="Your position">
+        <StatGrid>
+          <Stat label="Current value" value={money(sharesWorth, currency)} highlight />
+          <Stat label="Profit" value={money(profit, currency, true)} color={signColor(profit)} />
+          <Stat label="Profit in EUR" value={money(profitEur, "EUR", true)} color={signColor(profitEur)} />
+          <Stat label="Shares owned" value={Number(sharesAmount).toLocaleString("en-US", { maximumFractionDigits: 6 })} />
+          <Stat label="Average purchase price" value={avgPurchasePrice} />
+          <Stat label="Amount invested" value={money(spent, currency)} />
+        </StatGrid>
+      </DialogSection>
+      <DialogSection title="Total return incl. sales and dividends">
+        <StatGrid>
+          <Stat label="Total return" value={money(totalReturnEur, "EUR", true)} color={signColor(totalReturnEur)} highlight />
+          <Stat label="Profit from sales" value={money(realizedProfit || 0, "EUR", true)} color={signColor(realizedProfit)} />
+          <Stat label="Dividends received" value={money(dividends || 0, "EUR")} />
+        </StatGrid>
+      </DialogSection>
+      <DialogSection title="Fundamentals and ratios">
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+            columnGap: 3,
+          }}
         >
-          {name}
-        </BootstrapDialogTitle>
-        <DialogContent dividers>
-          <Typography sx={{ fontWeight: 600, fontSize: 18 }}>
-            Asset information
-          </Typography>
-          <DialogContent>
-            <List>
-              <Grid container spacing={1}>
-                <Grid item lg={6} xs={6}>
-                  <Item
-                    title="Current price"
-                    value={price}
-                    icon={<MonetizationOnIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Current profit"
-                    color={profit > 0 ? "secondary.main" : "error.main"}
-                    value={`${profit} ${currency}`}
-                    icon={
-                      <MonetizationOnIcon
-                        sx={{
-                          mr: 1,
-                          color: profit > 0 ? "secondary.main" : "error.main",
-                        }}
-                      />
-                    }
-                  />
-                  <Item
-                    title="Shares owned"
-                    value={sharesAmount}
-                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Total expenses"
-                    icon={<MonetizationOnIcon sx={{ mr: 1 }} />}
-                    value={`${spent} ${currency}`}
-                  />
-                </Grid>
-                <Grid item lg={6} xs={6}>
-                  <Item
-                    title="Purchase price"
-                    icon={<MonetizationOnIcon sx={{ mr: 1 }} />}
-                    value={`${avgPurchasePrice} ${currency}`}
-                  />
-                  <Item
-                    title="Daily change"
-                    icon={
-                      <PercentIcon
-                        color={
-                          dailyChange > 0 ? "secondary.main" : "error.main"
-                        }
-                        sx={{
-                          mr: 1,
-                          color:
-                            dailyChange > 0 ? "secondary.main" : "error.main",
-                        }}
-                      />
-                    }
-                    color={dailyChange > 0 ? "secondary.main" : "error.main"}
-                    value={`${Number(dailyChange || 0).toFixed(2)} %`}
-                  />
-                  <Item
-                    title="Current value"
-                    value={`${sharesWorth} ${currency}`}
-                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Profit in EUR"
-                    color={profitEur >= 0 ? "secondary.main" : "error.main"}
-                    value={`${profitEur.toFixed(2)} EUR`}
-                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Total return incl. sales & dividends"
-                    color={
-                      totalReturnEur >= 0 ? "secondary.main" : "error.main"
-                    }
-                    value={`${totalReturnEur.toFixed(2)} EUR`}
-                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Profit from sales"
-                    value={`${(realizedProfit || 0).toFixed(2)} EUR`}
-                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Dividends received"
-                    value={`${(dividends || 0).toFixed(2)} EUR`}
-                    icon={<AccountBalanceWalletIcon sx={{ mr: 1 }} />}
-                  />
-                </Grid>
-              </Grid>
-            </List>
-          </DialogContent>
-          <Typography sx={{ fontWeight: 600, fontSize: 18 }}>
-            Fundamentals and ratios
-          </Typography>
-          <DialogContent>
-            <List>
-              <Grid container spacing={1}>
-                <Grid item lg={6} xs={6}>
-                  <Item
-                    title="Trailing P/E"
-                    value={`${trailingPE || "N/A"}`}
-                    icon={<LeaderboardIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Price to Book"
-                    value={`${priceToBook || "N/A"}`}
-                    icon={<LeaderboardIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Analyst rating"
-                    value={`${averageAnalystRating || "N/A"}`}
-                    icon={<LeaderboardIcon sx={{ mr: 1 }} />}
-                  />
-                </Grid>
-                <Grid item lg={6} xs={6}>
-                  <Item
-                    title="52 week low"
-                    value={`${fiftyTwoWeekLow || "N/A"}`}
-                    icon={<LeaderboardIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="52 week high"
-                    value={`${fiftyTwoWeekHigh || "N/A"}`}
-                    icon={<LeaderboardIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Dividend yield"
-                    value={`${
-                      trailingAnnualDividendYield
-                        ? `${(trailingAnnualDividendYield * 100).toFixed(2)} %`
-                        : "N/A"
-                    }`}
-                    icon={<LeaderboardIcon sx={{ mr: 1 }} />}
-                  />
-                  <Item
-                    title="Market cap"
-                    value={
-                      marketcap
-                        ? new Intl.NumberFormat("en", {
-                            notation: "compact",
-                            maximumFractionDigits: 2,
-                          }).format(marketcap)
-                        : "N/A"
-                    }
-                    icon={<LeaderboardIcon sx={{ mr: 1 }} />}
-                  />
-                </Grid>
-              </Grid>
-            </List>
-          </DialogContent>
-        </DialogContent>
-      </BootstrapDialog>
-    </>
+          {fundamentals.map(([label, value]) => (
+            <Box
+              key={label}
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: 2,
+                py: 0.9,
+                borderBottom: "1px solid rgba(194, 224, 255, 0.06)",
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {label}
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, textAlign: "right" }}>
+                {value}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      </DialogSection>
+    </AppDialog>
   );
 }

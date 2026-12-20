@@ -75,8 +75,10 @@ export const addAssetToWatchlist =
         payload: data,
       });
       dispatch(getWatchlistAssets());
+      return true;
     } catch (error) {
       dispatch({ type: WATCHLIST_ASSET_ADD_FAIL });
+      return error.response?.data?.message || error.message;
     }
   };
 
@@ -108,6 +110,7 @@ export const editWatchlistAsset = (body) => async (dispatch, getState) => {
       payload: data,
     });
     dispatch(getWatchlistAssets());
+    return true;
   } catch (error) {
     dispatch({
       type: WATCHLIST_ASSET_EDIT_FAIL,
@@ -116,6 +119,7 @@ export const editWatchlistAsset = (body) => async (dispatch, getState) => {
           ? error.response.data.message
           : error.message,
     });
+    return error.response?.data?.message || error.message;
   }
 };
 

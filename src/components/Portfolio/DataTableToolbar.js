@@ -59,7 +59,6 @@ const DataTableToolbar = (props) => {
       setForm({ open: true, type: "Add", itemType: "asset" });
       searchParams.delete("add");
       setSearchParams(searchParams, { replace: true });
-      setTimeout(() => toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     }
   }, [searchParams, setSearchParams]);
 
@@ -120,7 +119,7 @@ const DataTableToolbar = (props) => {
             key={`${form.type}-${form.itemType}-${selected[0]?.id}`}
             formType="Add"
             formContext={source}
-            formTitle={"Add asset"}
+            formTitle="Add an asset"
             selectedItem={selected}
             fields={formFields[source].add}
             handleClose={handleShowForm}
@@ -199,7 +198,7 @@ const DataTableToolbar = (props) => {
                 value="Add new transaction"
                 onClick={() => handleMenuItemClick("transactions")}
               >
-                Add new transaction
+                Add transaction
               </MenuItem>,
               <MenuItem
                 key={2}
@@ -219,7 +218,7 @@ const DataTableToolbar = (props) => {
           )}
         </Menu>
         {numSelected === 1 ? (
-          <Tooltip title="Edit list">
+          <Tooltip title="Edit">
             <IconButton color="secondary" onClick={() => handleShowForm()}>
               <ModeEditIcon />
             </IconButton>
@@ -293,6 +292,7 @@ const DataTableToolbar = (props) => {
           handleDialogClose={handleDialogClose}
           dialogOpen={confirmationDialogVisible}
           selectedAssets={selected}
+          itemName="holding"
         />
       ) : null}
     </Box>

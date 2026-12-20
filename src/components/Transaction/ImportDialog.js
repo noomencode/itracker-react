@@ -7,11 +7,6 @@ import {
   Button,
   Checkbox,
   Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   Table,
   TableBody,
   TableCell,
@@ -23,6 +18,18 @@ import {
 } from "@mui/material";
 import { getTransactions } from "../../actions/transactionActions";
 import { getPortfolioAssets } from "../../actions/portfolioActions";
+import FileUploadIcon from "@mui/icons-material/FileUpload";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
+import InsertDriveFileOutlinedIcon from "@mui/icons-material/InsertDriveFileOutlined";
+import AppDialog, { DialogSection } from "../AppDialog";
+
+//Tables inside the dialog get a frame of their own.
+const tableFrame = {
+  borderRadius: "10px",
+  border: "1px solid rgba(194, 224, 255, 0.08)",
+  bgcolor: "rgba(6, 17, 30, 0.35)",
+  "& .MuiTableCell-stickyHeader": { backgroundColor: "#11223a" },
+};
 
 //What each row status means, and whether the row is chosen at first.
 const STATUS = {
@@ -99,9 +106,18 @@ const ImportDialog = ({ open, onClose }) => {
     setLoading(false);
   };
 
+  const [dragging, setDragging] = useState(false);
   const pickFile = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
+    readFile(file);
+  };
+  const dropFile = (event) => {
+    event.preventDefault();
+    setDragging(false);
+    if (!loading) readFile(event.dataTransfer.files?.[0]);
+  };
+  const readFile = async (file) => {
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
       setError("The file is larger than 2 MB");
@@ -167,25 +183,92 @@ const ImportDialog = ({ open, onClose }) => {
   ).length;
 
   return (
-    <Dialog open={open} onClose={close} maxWidth="lg" fullWidth>
-      <DialogTitle>Import transactions</DialogTitle>
-      <DialogContent dividers>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          Choose an account statement (CSV) from Lightyear. Purchases, sales and
-          dividends are imported; deposits and currency conversions are not.
-          Amounts are converted to EUR at the rate of each transaction's day.
-          Transactions already in the app are never imported twice.
-        </Typography>
-        <Button color="secondary" variant="outlined" component="label" disabled={loading}>
-          Choose file
-          <input hidden type="file" accept=".csv,text/csv" onChange={pickFile} />
-        </Button>
-        {fileName && (
-          <Typography component="span" variant="body2" sx={{ ml: 2 }}>
-            {fileName}
-          </Typography>
-        )}
-        {loading && <CircularProgress color="secondary" size={24} sx={{ ml: 2 }} />}
+    <AppDialog
+      open={open}
+      onClose={close}
+      maxWidth={preview ? "lg" : "sm"}
+      icon={<FileUploadIcon />}
+      title="Import transactions"
+      subtitle="From a Lightyear account statement (CSV)"
+      busy={loading}
+      actions={
+        <>
+          <Button onClick={close} disabled={loading} sx={{ color: "text.secondary" }}>
+            {result ? "Close" : "Cancel"}
+          </Button>
+          {preview && (
+            <Button
+              color="secondary"
+              variant="contained"
+              disabled={loading || !chosenCount}
+              onClick={runImport}
+            >
+              Import {chosenCount} transaction{chosenCount === 1 ? "" : "s"}
+            </Button>
+          )}
+        </>
+      }
+    >
+        <Box
+          component="label"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={dropFile}
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 2,
+            p: fileName ? 1.5 : 3,
+            flexDirection: fileName ? "row" : "column",
+            textAlign: fileName ? "left" : "center",
+            borderRadius: "12px",
+            border: "1px dashed",
+            borderColor: dragging ? "secondary.main" : "rgba(194, 224, 255, 0.2)",
+            bgcolor: dragging ? "rgba(0, 245, 159, 0.06)" : "rgba(6, 17, 30, 0.35)",
+            cursor: loading ? "default" : "pointer",
+            transition: "border-color 120ms, background-color 120ms",
+            "&:hover": loading ? undefined : { borderColor: "secondary.main" },
+          }}
+        >
+          <input hidden type="file" accept=".csv,text/csv" onChange={pickFile} disabled={loading} />
+          {fileName ? (
+            <>
+              <InsertDriveFileOutlinedIcon color="secondary" />
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {fileName}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {loading ? "Reading…" : preview ? `${rows.length} rows found` : result ? "Imported" : ""}
+                </Typography>
+              </Box>
+              <Typography variant="body2" color="secondary.main" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                Choose another
+              </Typography>
+            </>
+          ) : (
+            <>
+              <UploadFileIcon color="secondary" sx={{ fontSize: 36 }} />
+              <Box>
+                <Typography sx={{ fontWeight: 600 }}>
+                  Drop the CSV file here, or{" "}
+                  <Box component="span" sx={{ color: "secondary.main" }}>
+                    choose a file
+                  </Box>
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 440 }}>
+                  Purchases, sales and dividends are imported; deposits and
+                  currency conversions are not. Amounts are converted to EUR at
+                  the rate of each transaction's day. Transactions already in the
+                  app are never imported twice.
+                </Typography>
+              </Box>
+            </>
+          )}
+        </Box>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {error}
@@ -210,14 +293,14 @@ const ImportDialog = ({ open, onClose }) => {
                 {e.line ? ` (line ${e.line})` : ""}: {e.message}
               </Alert>
             ))}
-            <Typography variant="body2" sx={{ mt: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
               If these transactions are your full history, recalculate the
               portfolio history: every past month is valued again from your
               transactions at that month's prices, which gives the yearly
               returns of past years. It replaces the history kept so far.
             </Typography>
             <Button color="secondary"
-              sx={{ mt: 1 }}
+              sx={{ mt: 1.5 }}
               variant="outlined"
               disabled={loading || Boolean(rebuilt)}
               onClick={rebuildHistory}
@@ -243,16 +326,26 @@ const ImportDialog = ({ open, onClose }) => {
         )}
 
         {preview && (
-          <>
-            <Typography variant="h6" sx={{ mt: 3 }}>
-              Assets
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
+          <Box sx={{ mt: 3 }}>
+            <DialogSection
+              title={`Assets · ${preview.assets.length}`}
+              action={
+                <Button
+                  color="secondary"
+                  size="small"
+                  disabled={loading}
+                  onClick={() => loadPreview(csv, tickers)}
+                >
+                  Check again with these tickers
+                </Button>
+              }
+            >
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               Each asset's Yahoo Finance ticker. Assets that are not in your
               portfolio yet are added to it. Change a ticker if it is wrong,
               then check again.
             </Typography>
-            <TableContainer>
+            <TableContainer sx={tableFrame}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
@@ -285,30 +378,27 @@ const ImportDialog = ({ open, onClose }) => {
                       </TableCell>
                       <TableCell>{a.name}</TableCell>
                       <TableCell>
-                        {a.inPortfolio ? "In portfolio" : "Will be added"}
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          color={a.inPortfolio ? "default" : "secondary"}
+                          label={a.inPortfolio ? "In portfolio" : "Will be added"}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </TableContainer>
-            <Button color="secondary"
-              sx={{ mt: 1 }}
-              size="small"
-              disabled={loading}
-              onClick={() => loadPreview(csv, tickers)}
-            >
-              Check again with these tickers
-            </Button>
+            </DialogSection>
 
-            <Typography variant="h6" sx={{ mt: 3 }}>
-              Transactions
-            </Typography>
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1 }}>
+            <DialogSection title={`Transactions · ${rows.length}`}>
+            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 1.5 }}>
               {Object.entries(counts).map(([status, count]) => (
                 <Chip
                   key={status}
                   size="small"
+                  variant="outlined"
                   color={STATUS[status]?.color}
                   label={`${STATUS[status]?.label || status}: ${count}`}
                 />
@@ -322,7 +412,7 @@ const ImportDialog = ({ open, onClose }) => {
                 only if the holding's numbers do not include them.
               </Alert>
             ) : null}
-            <TableContainer sx={{ maxHeight: 420 }}>
+            <TableContainer sx={{ ...tableFrame, maxHeight: 420 }}>
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
@@ -337,7 +427,15 @@ const ImportDialog = ({ open, onClose }) => {
                 </TableHead>
                 <TableBody>
                   {rows.map((r) => (
-                    <TableRow key={r.line}>
+                    <TableRow
+                      key={r.line}
+                      hover={CHOOSABLE.includes(r.status)}
+                      onClick={CHOOSABLE.includes(r.status) ? () => toggle(r.line) : undefined}
+                      sx={{
+                        cursor: CHOOSABLE.includes(r.status) ? "pointer" : "default",
+                        opacity: CHOOSABLE.includes(r.status) ? 1 : 0.55,
+                      }}
+                    >
                       <TableCell padding="checkbox">
                         <Checkbox
                           color="secondary"
@@ -346,6 +444,7 @@ const ImportDialog = ({ open, onClose }) => {
                           checked={
                             chosen.has(r.line) && CHOOSABLE.includes(r.status)
                           }
+                          onClick={(e) => e.stopPropagation()}
                           onChange={() => toggle(r.line)}
                         />
                       </TableCell>
@@ -369,22 +468,10 @@ const ImportDialog = ({ open, onClose }) => {
                 </TableBody>
               </Table>
             </TableContainer>
-          </>
+            </DialogSection>
+          </Box>
         )}
-      </DialogContent>
-      <DialogActions>
-        <Button color="secondary" onClick={close}>{result ? "Close" : "Cancel"}</Button>
-        {preview && (
-          <Button color="secondary"
-            variant="contained"
-            disabled={loading || !chosenCount}
-            onClick={runImport}
-          >
-            Import {chosenCount} transaction(s)
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
+    </AppDialog>
   );
 };
 

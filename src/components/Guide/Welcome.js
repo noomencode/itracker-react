@@ -82,9 +82,9 @@ const Welcome = () => {
               variant="outlined"
               color="secondary"
               startIcon={<AddCircleOutlineIcon />}
-              onClick={() => setIsAdding(!isAdding)}
+              onClick={() => setIsAdding(true)}
             >
-              {isAdding ? "Hide form" : "Add an asset"}
+              Add an asset
             </Button>
           </GuideCard>
         </Grid>
@@ -108,15 +108,13 @@ const Welcome = () => {
       </Grid>
 
       {isAdding && (
-        <Box sx={{ mt: 2 }}>
-          <Form
-            formType="Add"
-            formContext="portfolio"
-            fields={formFields["portfolio"].add}
-            formTitle="Add new asset"
-            handleClose={() => setIsAdding(false)}
-          />
-        </Box>
+        <Form
+          formType="Add"
+          formContext="portfolio"
+          fields={formFields["portfolio"].add}
+          formTitle="Add an asset"
+          handleClose={() => setIsAdding(false)}
+        />
       )}
 
       <Typography variant="body2" color="text.secondary" sx={{ mt: 2, ml: 0.5 }}>

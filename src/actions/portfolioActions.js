@@ -101,8 +101,10 @@ export const addAssetToPortfolio =
         payload: data,
       });
       dispatch(getPortfolioAssets());
+      return true;
     } catch (error) {
       dispatch({ type: PORTFOLIO_ASSET_ADD_FAIL });
+      return error.response?.data?.message || error.message;
     }
   };
 

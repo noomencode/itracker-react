@@ -3,11 +3,10 @@ import { useDispatch, useSelector } from "react-redux";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
-import Card from "@mui/material/Card";
-import Typography from "@mui/material/Typography";
-import Container from "@mui/material/Container";
+import KeyOutlinedIcon from "@mui/icons-material/KeyOutlined";
 import { changePassword } from "../actions/userActions";
 import Message from "../components/Message";
+import AuthCard from "../components/AuthCard";
 
 const ProfileScreen = () => {
   const [oldPassword, setOldPassword] = useState("");
@@ -16,14 +15,17 @@ const ProfileScreen = () => {
   const [inputError, setInputError] = useState(false);
   const dispatch = useDispatch();
 
-  const { changePwRequest, loading, error } = useSelector(
+  const { changePwRequest, error } = useSelector(
     (state) => state.userChangePw
   );
+
+  //Shown while typing, so the problem is clear before saving.
+  const mismatch = Boolean(confirmPassword) && newPassword !== confirmPassword;
+  const tooShort = Boolean(newPassword) && newPassword.length < 8;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setInputError(false);
-    // Implement password change logic
     if (oldPassword && newPassword && newPassword === confirmPassword) {
       try {
         dispatch(changePassword(oldPassword, newPassword));
@@ -34,7 +36,6 @@ const ProfileScreen = () => {
     } else {
       setInputError(true);
     }
-    // Clear form fields
   };
 
   const renderMessage = (type) => {
@@ -59,77 +60,75 @@ const ProfileScreen = () => {
   };
 
   return (
-    <Container component="main" maxWidth="xs">
-      <Card sx={{ p: 2, mt: 2 }}>
-        <Typography variant="h5">Change password</Typography>
+    <AuthCard
+      icon={<KeyOutlinedIcon />}
+      title="Change password"
+      subtitle="Enter your current password, then the new one twice."
+    >
+      <Box sx={{ "& .MuiAlert-root": { mb: 2 } }}>
         {changePwRequest?.message?.length ? renderMessage("success") : null}
         {inputError || error ? renderMessage("fail") : null}
-
-        <Box
-          component="form"
-          autoComplete="false"
-          noValidate
-          onSubmit={handleSubmit}
+      </Box>
+      <Box
+        component="form"
+        autoComplete="off"
+        noValidate
+        onSubmit={handleSubmit}
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+      >
+        <TextField
+          id="oldPwField"
+          label="Current password"
+          type="password"
+          inputProps={{
+            autoComplete: "current-password",
+          }}
+          value={oldPassword}
+          onChange={(event) => setOldPassword(event.target.value)}
+          required
+          fullWidth
+        />
+        <TextField
+          id="newPwField"
+          label="New password"
+          type="password"
+          inputProps={{
+            autoComplete: "new-password",
+            minLength: 8,
+          }}
+          value={newPassword}
+          onChange={(event) => setNewPassword(event.target.value)}
+          error={tooShort}
+          helperText="At least 8 characters"
+          required
+          fullWidth
+        />
+        <TextField
+          id="newPwFieldAgain"
+          label="New password again"
+          type="password"
+          inputProps={{
+            autoComplete: "new-password",
+          }}
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          error={mismatch}
+          helperText={mismatch ? "The passwords are not the same." : " "}
+          required
+          fullWidth
+        />
+        <Button
+          type="submit"
+          fullWidth
+          size="large"
+          variant="contained"
+          color="secondary"
+          disabled={mismatch}
         >
-          <TextField
-            id="oldPwField"
-            label="Old Password"
-            type="password"
-            inputProps={{
-              autoComplete: "old-password",
-            }}
-            value={oldPassword}
-            onChange={(event) => setOldPassword(event.target.value)}
-            required
-            fullWidth
-            margin="normal"
-          />
-          <TextField
-            id="newPwField"
-            label="New Password"
-            type="password"
-            inputProps={{
-              autoComplete: "new-password-a",
-              minLength: 8,
-            }}
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            helperText="At least 8 characters"
-            required
-            fullWidth
-            margin="normal"
-          />
-          <TextField
-            id="newPwFieldAgain"
-            label="Confirm New Password"
-            type="password"
-            inputProps={{
-              autoComplete: "new-password-b",
-            }}
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            required
-            fullWidth
-            margin="normal"
-          />
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            sx={{
-              mt: 3,
-              mb: 2,
-              ":hover": {
-                bgcolor: "secondary.main", // theme.palette.primary.main
-                color: "primary.main",
-              },
-            }}
-          >
-            Save changes
-          </Button>
-        </Box>
-      </Card>
-    </Container>
+          Save new password
+        </Button>
+      </Box>
+    </AuthCard>
   );
 };
 

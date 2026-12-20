@@ -75,7 +75,7 @@ function EnhancedTableToolbar(props) {
         }}
       >
         {numSelected === 0 && source === "watchlist" ? (
-          <Tooltip>
+          <Tooltip title="Add to watchlist">
             <IconButton color="secondary" onClick={() => handleShowForm()}>
               <AddCircleIcon />
             </IconButton>
@@ -83,7 +83,7 @@ function EnhancedTableToolbar(props) {
         ) : null}
 
         {numSelected === 1 ? (
-          <Tooltip title="Edit list">
+          <Tooltip title="Edit">
             <IconButton color="secondary" onClick={() => handleShowForm()}>
               <ModeEditIcon />
             </IconButton>
@@ -131,6 +131,7 @@ function EnhancedTableToolbar(props) {
           handleDialogClose={handleDialogClose}
           dialogOpen={confirmationDialogVisible}
           selectedAssets={selected}
+          itemName={source === "transactions" ? "transaction" : "asset"}
         />
       ) : null}
     </Box>
