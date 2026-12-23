@@ -1,24 +1,27 @@
-import React, { useState } from "react";
-import {
-  Box,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  Divider,
-  Typography,
-} from "@mui/material";
-import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
-import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
-import PercentIcon from "@mui/icons-material/Percent";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import KeyboardDoubleArrowDownIcon from "@mui/icons-material/KeyboardDoubleArrowDown";
-import KeyboardDoubleArrowUpIcon from "@mui/icons-material/KeyboardDoubleArrowUp";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import { useTheme } from "@mui/material/styles";
+import React from "react";
+import { Box, Tooltip } from "@mui/material";
+import Panel from "../Insights/Panel";
 
+const formatEur = (value) =>
+  Number.isFinite(Number(value))
+    ? `${Math.round(Number(value)).toLocaleString("en-US")} €`
+    : "N/A";
+const formatPercent = (value) => {
+  const number = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(number)) return "N/A";
+  return `${number > 0 ? "+" : ""}${number.toFixed(1)} %`;
+};
+const colorOf = (value) => {
+  const number = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(number) || number === 0)
+    return "text.secondary";
+  return number > 0 ? "secondary.main" : "error.main";
+};
+
+//The portfolio at the end of each year, newest first. The current year shows
+//its latest month.
 const History = (props) => {
-  const theme = useTheme();
+  const currentYear = new Date().getFullYear();
   const latestItemsByYear = Object.values(
     props.history.reduce((acc, item) => {
       if (
@@ -30,160 +33,100 @@ const History = (props) => {
       return acc;
     }, {})
   );
-
-  const sortedHistory = latestItemsByYear.sort(
+  const years = latestItemsByYear.sort(
     (a, b) => new Date(b.date) - new Date(a.date)
   );
-
-  const [open, setOpen] = useState(false);
+  const lastFullYear = years.find((y) => y.year < currentYear);
 
   return (
-    <Box sx={{ background: theme.palette.customGradientBackground, border: theme.palette.cardBorder, borderRadius: "16px", overflow: "hidden" }}>
-      <CardContent
+    <Panel
+      title="Portfolio history"
+      collapsible
+      storageKey="history"
+      summary={
+        lastFullYear
+          ? `${lastFullYear.year}: ${formatPercent(lastFullYear.annualYield)}`
+          : null
+      }
+    >
+      <Box
         sx={{
-          p: "14px 20px 8px",
-          background: undefined,
-          borderRadius: "5px",
+          display: "grid",
+          gridTemplateColumns: "auto minmax(0, 1fr) auto",
+          columnGap: 2,
+          color: "text.secondary",
+          fontSize: "0.7rem",
+          fontWeight: 500,
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          pb: 0.75,
+          borderBottom: "1px solid rgba(194, 224, 255, 0.07)",
         }}
       >
-        <Typography variant="h5" color="text.primary" sx={{ display: "flex" }}>
-          Portfolio history
-          {open ? (
-            <KeyboardDoubleArrowUpIcon
-              sx={{ display: "flex", cursor: "pointer" }}
-              onClick={() => {
-                setOpen(!open);
-              }}
-            />
-          ) : (
-            <KeyboardDoubleArrowDownIcon
-              sx={{ display: "flex", cursor: "pointer" }}
-              onClick={() => {
-                setOpen(!open);
-              }}
-            />
-          )}
-        </Typography>
-      </CardContent>
-      {/* <Box
-        sx={{
-          background: "transparent",
-          p: 1,
-        }}
-      > */}
-      {props.history?.length && open
-        ? sortedHistory.map((hist, i) => {
-            return (
-              <Box
-                key={i}
-                sx={{
-                  background: "transparent",
-                  p: 2,
-                  mb: "5px",
-                  borderRadius: "5px",
-                }}
-              >
-                <ListItem disablePadding>
-                  <ListItemIcon>
-                    <AccessTimeIcon />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={"Date"}
-                    secondary={new Date(hist.date).toISOString().slice(0, 10)}
-                    primaryTypographyProps={{ variant: "h6" }}
-                    secondaryTypographyProps={{ variant: "h5" }}
-                  ></ListItemText>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemIcon>
-                    <AccountBalanceWalletIcon />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={"Value"}
-                    secondary={`${hist.worth} EUR`}
-                    primaryTypographyProps={{ variant: "h6" }}
-                    secondaryTypographyProps={{ variant: "h5" }}
-                  ></ListItemText>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemIcon>
-                    <MonetizationOnIcon sx={{ color: "error.main" }} />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={"Expenses"}
-                    secondary={`${hist.expenses} EUR`}
-                    primaryTypographyProps={{ variant: "h6" }}
-                    secondaryTypographyProps={{ variant: "h5" }}
-                  ></ListItemText>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemIcon>
-                    <MonetizationOnIcon
-                      sx={
-                        hist.profit > 0
-                          ? { color: "secondary.main" }
-                          : { color: "error.main" }
-                      }
-                    />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={"Profit"}
-                    secondary={`${hist.profit} EUR`}
-                    primaryTypographyProps={{ variant: "h6" }}
-                    secondaryTypographyProps={{ variant: "h5" }}
-                  ></ListItemText>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemIcon>
-                    <PercentIcon
-                      sx={
-                        hist.yield > 0
-                          ? { color: "secondary.main" }
-                          : { color: "error.main" }
-                      }
-                    />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={"Total yield"}
-                    secondary={`${hist.yield} %`}
-                    primaryTypographyProps={{ variant: "h6" }}
-                    secondaryTypographyProps={{ variant: "h5" }}
-                  ></ListItemText>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemIcon>
-                    <PercentIcon
-                      sx={
-                        hist.annualYield > 0
-                          ? { color: "secondary.main" }
-                          : { color: "error.main" }
-                      }
-                    />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={"Annual yield"}
-                    secondary={`${hist.annualYield} %`}
-                    primaryTypographyProps={{ variant: "h6" }}
-                    secondaryTypographyProps={{ variant: "h5" }}
-                  ></ListItemText>
-                </ListItem>
-                <ListItem disablePadding>
-                  <ListItemIcon>
-                    <MonetizationOnIcon sx={{ color: "secondary.main" }} />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={"Dividends"}
-                    secondary={`${hist.dividends} EUR`}
-                    primaryTypographyProps={{ variant: "h6" }}
-                    secondaryTypographyProps={{ variant: "h5" }}
-                  ></ListItemText>
-                </ListItem>
+        <Box sx={{ minWidth: 52 }}>Year</Box>
+        <Box sx={{ textAlign: "right" }}>Value</Box>
+        <Tooltip title="That year's gain, including dividends and profit from sales, compared to the value at its start plus the money added during it.">
+          <Box sx={{ textAlign: "right", minWidth: 64, cursor: "help" }}>Return</Box>
+        </Tooltip>
+      </Box>
+      {years.map((hist) => {
+        const isCurrent = hist.year === currentYear;
+        return (
+          <Box
+            key={hist.year ?? hist.date}
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "auto minmax(0, 1fr) auto",
+              columnGap: 2,
+              rowGap: 0.25,
+              alignItems: "baseline",
+              py: 1.1,
+              "& + &": { borderTop: "1px solid rgba(194, 224, 255, 0.05)" },
+            }}
+          >
+            <Box sx={{ minWidth: 52 }}>
+              <Box sx={{ fontWeight: 600, fontSize: "0.9rem" }}>{hist.year}</Box>
+              {isCurrent ? (
+                <Box sx={{ color: "text.secondary", fontSize: "0.7rem" }}>so far</Box>
+              ) : null}
+            </Box>
+            <Tooltip
+              title={`Total return since the start: ${formatPercent(hist.yield)}`}
+              placement="top"
+            >
+              <Box sx={{ textAlign: "right", fontWeight: 600, fontSize: "0.9rem", cursor: "default" }}>
+                {formatEur(hist.worth)}
               </Box>
-            );
-          })
-        : null}
-      {/* </Box> */}
-    </Box>
+            </Tooltip>
+            <Box
+              sx={{
+                textAlign: "right",
+                minWidth: 64,
+                fontWeight: 600,
+                fontSize: "0.9rem",
+                color: colorOf(hist.annualYield),
+              }}
+            >
+              {formatPercent(hist.annualYield)}
+            </Box>
+            <Box
+              sx={{
+                gridColumn: "2 / 4",
+                textAlign: "right",
+                color: "text.secondary",
+                fontSize: "0.75rem",
+              }}
+            >
+              {`Cost ${formatEur(hist.expenses)} · Profit `}
+              <Box component="span" sx={{ color: colorOf(hist.profit) }}>
+                {formatEur(hist.profit)}
+              </Box>
+              {Number(hist.dividends) ? ` · Dividends ${formatEur(hist.dividends)}` : ""}
+            </Box>
+          </Box>
+        );
+      })}
+    </Panel>
   );
 };
 

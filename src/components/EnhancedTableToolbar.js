@@ -9,7 +9,8 @@ import IconButton from "@mui/material/IconButton";
 import DeleteIcon from "@mui/icons-material/Delete";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import ModeEditIcon from "@mui/icons-material/ModeEdit";
-import AddCircleIcon from "@mui/icons-material/AddCircle";
+import AddIcon from "@mui/icons-material/Add";
+import Button from "@mui/material/Button";
 import Form from "./Form";
 import Message from "./Message";
 import { formFields } from "../utilities/formFields";
@@ -20,7 +21,9 @@ import { deletePortfolioAssets } from "../actions/portfolioActions";
 import { deleteTransaction } from "../actions/transactionActions";
 
 function EnhancedTableToolbar(props) {
-  const { numSelected, selected, source, onToggleFilter, filterActive } = props;
+  //title and subtitle: shown at the left, like the holdings table.
+  const { numSelected, selected, source, onToggleFilter, filterActive, title, subtitle } =
+    props;
   const dispatch = useDispatch();
   const [error, setError] = useState({ isError: false, message: "" });
   const [showForm, setShowForm] = useState(false);
@@ -63,8 +66,9 @@ function EnhancedTableToolbar(props) {
       ) : null}
       <Toolbar
         sx={{
-          pl: { sm: 2 },
-          pr: { xs: 1, sm: 1 },
+          pl: { xs: 2, sm: title ? 2.5 : 2 },
+          pr: { xs: 1.5, sm: title ? 2 : 1 },
+          ...(title ? { py: 1.5, gap: 1, flexWrap: "wrap" } : null),
           ...(numSelected > 0 && {
             bgcolor: (theme) =>
               alpha(
@@ -74,12 +78,17 @@ function EnhancedTableToolbar(props) {
           }),
         }}
       >
-        {numSelected === 0 && source === "watchlist" ? (
-          <Tooltip title="Add to watchlist">
-            <IconButton color="secondary" onClick={() => handleShowForm()}>
-              <AddCircleIcon />
-            </IconButton>
-          </Tooltip>
+        {title ? (
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5, mr: "auto" }}>
+            <Typography variant="h5" component="h2" sx={{ fontSize: "1.1rem" }}>
+              {numSelected > 0 ? `${numSelected} selected` : title}
+            </Typography>
+            {numSelected === 0 && subtitle ? (
+              <Typography variant="body2" color="text.secondary">
+                {subtitle}
+              </Typography>
+            ) : null}
+          </Box>
         ) : null}
 
         {numSelected === 1 ? (
@@ -105,6 +114,18 @@ function EnhancedTableToolbar(props) {
             <FilterListIcon />
           </IconButton>
         </Tooltip>
+        {numSelected === 0 && source === "watchlist" ? (
+          <Button
+            variant="contained"
+            color="secondary"
+            size="small"
+            startIcon={<AddIcon />}
+            onClick={() => handleShowForm()}
+            sx={{ px: 2 }}
+          >
+            Add
+          </Button>
+        ) : null}
       </Toolbar>
       {showForm && numSelected === 1 ? (
         <Form

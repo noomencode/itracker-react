@@ -3,32 +3,134 @@ import {
   Alert,
   Box,
   Button,
-  Divider,
   InputAdornment,
   TextField,
+  Tooltip,
   Typography,
-  CardContent,
 } from "@mui/material";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { getPortfolioAssets } from "../../actions/portfolioActions";
-import KeyboardDoubleArrowDownIcon from "@mui/icons-material/KeyboardDoubleArrowDown";
-import KeyboardDoubleArrowUpIcon from "@mui/icons-material/KeyboardDoubleArrowUp";
-import AllocationChart from "./AllocationChart";
-import { useTheme } from "@mui/material/styles";
-import LinearProgress from "@mui/material/LinearProgress";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import AppDialog from "../AppDialog";
+import Panel from "../Insights/Panel";
+
+const round = (v) => Math.round(Math.abs(v)).toLocaleString("en-US");
+const formatEur = (v) =>
+  `${v < 0 ? "−" : ""}${Math.round(Math.abs(v)).toLocaleString("en-US")} €`;
+
+//One goal: how far it is, a bar with a mark where it should be by today if
+//reached evenly over the year, and a short note on the pace. The longer
+//explanation is in the note's tooltip.
+const GoalProgress = ({ label, done, goal, yearPart, monthsLeft }) => {
+  const progress = goal ? (done / goal) * 100 : 0;
+  const reached = done >= goal;
+  const expected = goal * yearPart;
+  const diff = done - expected;
+  const ahead = diff >= 0;
+  const note = reached
+    ? "Goal reached"
+    : `${ahead ? "Ahead" : "Behind"} by ${round(diff)} €`;
+  const help = reached
+    ? `${formatEur(done - goal)} over the goal.`
+    : `By an even pace you would be at ${formatEur(expected)} by today. ${
+        monthsLeft === 1
+          ? `${round(goal - done)} € is still needed by the end of the year.`
+          : `About ${round((goal - done) / monthsLeft)} € a month is needed for the ${monthsLeft} months left.`
+      }`;
+  const color = reached || ahead ? "secondary.main" : "error.main";
+
+  return (
+    <Box sx={{ "& + &": { mt: 2.25 } }}>
+      <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, mb: 0.75 }}>
+        <Typography variant="body2" sx={{ fontWeight: 600, flexGrow: 1 }}>
+          {label}
+        </Typography>
+        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+          {`${Math.round(progress)} %`}
+        </Typography>
+      </Box>
+      <Box
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={Math.round(Math.min(Math.max(progress, 0), 100))}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        sx={{
+          position: "relative",
+          height: 8,
+          borderRadius: 4,
+          bgcolor: "rgba(194, 224, 255, 0.08)",
+        }}
+      >
+        <Box
+          sx={{
+            height: "100%",
+            width: `${Math.min(Math.max(progress, 0), 100)}%`,
+            borderRadius: 4,
+            bgcolor: "secondary.main",
+            transition: "width 300ms",
+          }}
+        />
+        {!reached ? (
+          <Tooltip title={`Even pace: ${formatEur(expected)} by today`} placement="top">
+            <Box
+              sx={{
+                position: "absolute",
+                top: -3,
+                bottom: -3,
+                left: `calc(${Math.min(yearPart * 100, 100)}% - 1px)`,
+                width: 2,
+                borderRadius: 1,
+                bgcolor: "text.primary",
+                opacity: 0.7,
+              }}
+            />
+          </Tooltip>
+        ) : null}
+      </Box>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          gap: 1,
+          mt: 0.75,
+          fontSize: "0.8rem",
+        }}
+      >
+        <Box sx={{ color: "text.secondary", whiteSpace: "nowrap" }}>
+          {`${formatEur(done)} of ${formatEur(goal)}`}
+        </Box>
+        <Tooltip title={help} placement="top">
+          <Box
+            sx={{
+              color,
+              fontWeight: 600,
+              whiteSpace: "nowrap",
+              cursor: "help",
+              borderBottom: "1px dotted",
+              borderColor: "currentColor",
+            }}
+          >
+            {note}
+          </Box>
+        </Tooltip>
+      </Box>
+    </Box>
+  );
+};
 
 const Goals = (props) => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(
+    () => localStorage.getItem("panel-open-goals") === "true"
+  );
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ investments: "", valueGrowth: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const dispatch = useDispatch();
   const { userInfo } = useSelector((state) => state.userLogin);
-  const theme = useTheme();
   const { performance, history, goals } = props;
   const currentYear = new Date().getFullYear();
   const thisYearGoals = goals?.find((g) => g.year === currentYear.toString());
@@ -36,13 +138,18 @@ const Goals = (props) => {
   const lastYearHistory = history
     ?.filter((h) => h.year === currentYear - 1)
     .slice(-1)[0] ?? { worth: 0, expenses: 0 };
+
+  const setOpenSaved = (next) => {
+    localStorage.setItem("panel-open-goals", String(next));
+    setOpen(next);
+  };
   const startEditing = () => {
     setForm({
       investments: thisYearGoals?.investments ?? "",
       valueGrowth: thisYearGoals?.valueGrowth ?? "",
     });
     setError("");
-    setOpen(true);
+    setOpenSaved(true);
     setEditing(true);
   };
 
@@ -75,129 +182,80 @@ const Goals = (props) => {
     setSaving(false);
   };
 
-  const valueGoal = thisYearGoals?.valueGrowth ?? 0;
-  const investmentGoal = thisYearGoals?.investments ?? 0;
+  const valueGoal = Number(thisYearGoals?.valueGrowth ?? 0);
+  const investmentGoal = Number(thisYearGoals?.investments ?? 0);
 
   //Calculated on the server: selling does not lower what was invested.
   const investedThisYear = Number.isFinite(performance.investedThisYear)
     ? performance.investedThisYear
     : performance.expenses - lastYearHistory.expenses;
+  const valueGrowth = performance.value - lastYearHistory.worth;
 
-  const goalProgress = (change, goal) => (goal ? (change / goal) * 100 : 0);
-  const valueGoalProgress = goalProgress(
-    performance.value - lastYearHistory.worth,
-    valueGoal
-  );
-  const investmentGoalProgress = goalProgress(investedThisYear, investmentGoal);
-  const valueGoalString = `${(
-    performance.value - lastYearHistory.worth
-  ).toFixed(2)} € / ${valueGoal} €`;
-  const investmentGoalString = `${investedThisYear.toFixed(
-    2
-  )} € / ${investmentGoal} €`;
+  const percentOf = (done, goal) => (goal ? Math.round((done / goal) * 100) : null);
+  const valuePercent = percentOf(valueGrowth, valueGoal);
+  const investedPercent = percentOf(investedThisYear, investmentGoal);
 
-  //Where the goal should be by today if it is reached evenly over the year,
-  //and how much is needed a month for the rest of the year.
+  //How far the year has gone, for the pace.
   const now = new Date();
   const yearStart = new Date(currentYear, 0, 1);
   const yearPart = (now - yearStart) / (new Date(currentYear + 1, 0, 1) - yearStart);
   const monthsLeft = 12 - now.getMonth();
-  const pace = (done, goal) => {
-    if (!goal) return null;
-    if (done >= goal) return { text: "Goal reached", color: "secondary.main" };
-    const expected = goal * yearPart;
-    const diff = done - expected;
-    const perMonth = (goal - done) / monthsLeft;
-    const round = (v) => Math.round(Math.abs(v)).toLocaleString("en-US");
-    return {
-      text: `${diff >= 0 ? "Ahead of pace by" : "Behind pace by"} ${round(diff)} € · ${
-        monthsLeft === 1
-          ? `${round(goal - done)} € still needed by the end of the year`
-          : `about ${round(perMonth)} € a month needed for the ${monthsLeft} months left`
-      }`,
-      color: diff >= 0 ? "secondary.main" : "error.main",
-    };
-  };
-  const valuePace = pace(performance.value - lastYearHistory.worth, valueGoal);
-  const investmentPace = pace(investedThisYear, investmentGoal);
-
-  function LinearProgressWithLabel({ value, goalType }) {
-    const isValueGoal = goalType === "value";
-
-    return (
-      <Box sx={{ display: "flex", alignItems: "flex-start" }}>
-        <Box sx={{ width: "100%", mr: 1, mb: 1 }}>
-          <LinearProgress
-            variant="determinate"
-            value={Math.min(Math.max(value, 0), 100)}
-            color="secondary"
-            sx={{ height: "0.8em" }}
-          />
-          <Typography
-            mt={1}
-            display="flex"
-            justifyContent="center"
-            variant="h6"
-          >
-            {isValueGoal ? valueGoalString : investmentGoalString}
-          </Typography>
-          {(isValueGoal ? valuePace : investmentPace) ? (
-            <Typography
-              variant="body2"
-              display="flex"
-              justifyContent="center"
-              textAlign="center"
-              sx={{ color: (isValueGoal ? valuePace : investmentPace).color, mt: 0.5 }}
-            >
-              {(isValueGoal ? valuePace : investmentPace).text}
-            </Typography>
-          ) : null}
-        </Box>
-        <Box sx={{ minWidth: 35 }}>
-          <Typography variant="body2" color="text.secondary">
-            {`${Math.round(
-              isValueGoal ? valueGoalProgress : investmentGoalProgress
-            )}%`}
-          </Typography>
-        </Box>
-      </Box>
-    );
-  }
 
   return (
-    <Box sx={{ background: theme.palette.customGradientBackground, border: theme.palette.cardBorder, borderRadius: "16px", overflow: "hidden" }}>
-      {/* <Card sx={{ marginBottom: 1 }}> */}
-      <CardContent
-        sx={{
-          p: "14px 20px 8px",
-          background: undefined,
-          borderRadius: "5px",
-        }}
-      >
-        <Typography
-          variant="h5"
-          color="text.primary"
-          gutterBottom
-          sx={{ display: "flex" }}
-        >
-          Portfolio goals
-          {open ? (
-            <KeyboardDoubleArrowUpIcon
-              sx={{ display: "flex", cursor: "pointer" }}
-              onClick={() => {
-                setOpen(!open);
-              }}
+    <Panel
+      title="Portfolio goals"
+      collapsible
+      open={open}
+      onOpenChange={setOpenSaved}
+      summary={
+        thisYearGoals
+          ? [
+              valuePercent !== null ? `Growth ${valuePercent} %` : null,
+              investedPercent !== null ? `Invested ${investedPercent} %` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : "Not set"
+      }
+      action={
+        thisYearGoals ? (
+          <Button size="small" color="secondary" onClick={startEditing} sx={{ minWidth: 0, px: 1, py: 0 }}>
+            Edit
+          </Button>
+        ) : null
+      }
+    >
+      {thisYearGoals ? (
+        <>
+          {valueGoal ? (
+            <GoalProgress
+              label={`Value growth ${currentYear}`}
+              done={valueGrowth}
+              goal={valueGoal}
+              yearPart={yearPart}
+              monthsLeft={monthsLeft}
             />
-          ) : (
-            <KeyboardDoubleArrowDownIcon
-              sx={{ display: "flex", cursor: "pointer" }}
-              onClick={() => {
-                setOpen(!open);
-              }}
+          ) : null}
+          {investmentGoal ? (
+            <GoalProgress
+              label={`Invested ${currentYear}`}
+              done={investedThisYear}
+              goal={investmentGoal}
+              yearPart={yearPart}
+              monthsLeft={monthsLeft}
             />
-          )}
-        </Typography>
-      </CardContent>
+          ) : null}
+        </>
+      ) : (
+        <Box>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            {`No goals set for ${currentYear}. Set how much you want to invest and how much your portfolio should grow, and follow your progress here.`}
+          </Typography>
+          <Button variant="outlined" color="secondary" size="small" onClick={startEditing}>
+            {`Set goals for ${currentYear}`}
+          </Button>
+        </Box>
+      )}
 
       <AppDialog
         open={editing}
@@ -228,11 +286,10 @@ const Goals = (props) => {
             label="Money to invest this year"
             type="number"
             size="small"
-            color="secondary"
             required
             value={form.investments}
             onChange={(e) => setForm({ ...form, investments: e.target.value })}
-            helperText="Purchases this year, after taking out what was sold."
+            helperText="Everything you buy this year. Money from sales that you invest again counts too."
             inputProps={{ min: 0, step: "any", inputMode: "decimal" }}
             InputProps={{ endAdornment: <InputAdornment position="end">€</InputAdornment> }}
           />
@@ -241,7 +298,6 @@ const Goals = (props) => {
             label="Value growth this year"
             type="number"
             size="small"
-            color="secondary"
             required
             value={form.valueGrowth}
             onChange={(e) => setForm({ ...form, valueGrowth: e.target.value })}
@@ -251,44 +307,7 @@ const Goals = (props) => {
           />
         </Box>
       </AppDialog>
-      {open && !thisYearGoals ? (
-        <Box sx={{ p: 2 }}>
-          <Typography variant="body2" color="text.secondary" gutterBottom>
-            {`No goals set for ${currentYear}. Set how much you want to invest and how much your portfolio should grow, and follow your progress here.`}
-          </Typography>
-          <Button variant="outlined" color="secondary" size="small" onClick={startEditing}>
-            {`Set goals for ${currentYear}`}
-          </Button>
-        </Box>
-      ) : null}
-      {open && thisYearGoals ? (
-        <Box
-          sx={{
-            background: "transparent",
-            p: 2,
-            mb: "5px",
-            borderRadius: "5px",
-          }}
-        >
-          {/* <Divider sx={{ mb: 1 }} /> */}
-          <Typography variant="h6" mb={1}>
-            {`Portfolio value increase ${currentYear}`}
-          </Typography>
-          <LinearProgressWithLabel value={valueGoalProgress} goalType="value" />
-          <Typography variant="h6" mb={1}>
-            {`Investments ${currentYear}`}
-          </Typography>
-          <LinearProgressWithLabel
-            value={investmentGoalProgress}
-            goalType="investment"
-          />
-          <Button size="small" color="secondary" sx={{ px: 0 }} onClick={startEditing}>
-            Edit goals
-          </Button>
-        </Box>
-      ) : null}
-      {/* </Card> */}
-    </Box>
+    </Panel>
   );
 };
 

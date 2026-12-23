@@ -1,5 +1,5 @@
-import { Box, CardContent, Typography, Divider } from "@mui/material";
-import React, { useEffect } from "react";
+import { Box, Typography } from "@mui/material";
+import React from "react";
 import WatchlistTable from "./WatchlistTable";
 import { Button, Grid } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -9,8 +9,6 @@ import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import GuideCard from "../Guide/GuideCard";
 import Form from "../Form";
 import { formFields } from "../../utilities/formFields";
-import { useDispatch, useSelector } from "react-redux";
-import { getWatchlistAssets } from "../../actions/watchlistActions";
 
 const Watchlist = (props) => {
   const [isAdding, setIsAdding] = React.useState(false);
@@ -18,26 +16,33 @@ const Watchlist = (props) => {
   const { watchlistAssets } = props;
 
   if (watchlistAssets?.length) {
+    //Numbers stay numbers (null when unknown), the table formats them.
+    const num = (value) =>
+      value === null || value === undefined || value === "" || !Number.isFinite(Number(value))
+        ? null
+        : Number(value);
     rows = watchlistAssets[0].assets.map((ass, index) => {
       const { asset } = ass;
+      const price = num(asset.price);
+      const targetPrice = num(ass.targetPrice) || null;
       return {
         name: asset.name,
         ticker: asset.ticker,
-        price: asset.price || "N/A",
-        change: asset.dailyChange?.toFixed(2) || "N/A",
-        targetPrice: ass.targetPrice?.toFixed(2) || "N/A",
-        targetPercentage: ass.targetPrice
-          ? `${-(100 - (ass.targetPrice / asset.price) * 100).toFixed(2)} %`
-          : "N/A",
-        comment: ass.comment || "N/A",
-        fiftyTwoWeekLow: asset.fiftyTwoWeekLow?.toFixed(2) || "N/A",
-        fiftyTwoWeekHigh: asset.fiftyTwoWeekHigh?.toFixed(2) || "N/A",
-        forwardPE: asset.forwardPE?.toFixed(2) || "N/A",
-        trailingPE: asset.trailingPE?.toFixed(2) || "N/A",
-        priceToBook: asset.priceToBook?.toFixed(2) || "N/A",
-        trailingAnnualDividendYield: asset.trailingAnnualDividendYield
-          ? (asset.trailingAnnualDividendYield * 100)?.toFixed(2)
-          : "N/A",
+        currency: asset.currency,
+        price,
+        change: num(asset.dailyChange),
+        targetPrice,
+        //How much the price must change to reach the target.
+        toTarget: targetPrice && price ? (targetPrice / price - 1) * 100 : null,
+        comment: ass.comment || "",
+        fiftyTwoWeekLow: num(asset.fiftyTwoWeekLow),
+        fiftyTwoWeekHigh: num(asset.fiftyTwoWeekHigh),
+        forwardPE: num(asset.forwardPE),
+        trailingPE: num(asset.trailingPE),
+        priceToBook: num(asset.priceToBook),
+        dividendYield: num(asset.trailingAnnualDividendYield)
+          ? asset.trailingAnnualDividendYield * 100
+          : null,
         customType: ass.customType,
         key: index,
         id: ass._id,
@@ -47,11 +52,12 @@ const Watchlist = (props) => {
 
   return (
     <>
-      <Box sx={{ p: 1 }}>
-        <Typography variant="h5" color="text.primary" gutterBottom>
-          Watchlist
-        </Typography>
-        <Divider />
+      <Box>
+        {!rows.length ? (
+          <Typography variant="h4" component="h1" color="text.primary" sx={{ mb: 1 }}>
+            Watchlist
+          </Typography>
+        ) : null}
         {rows.length ? (
           <WatchlistTable rows={rows} />
         ) : (

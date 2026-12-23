@@ -2,15 +2,11 @@ import React from "react";
 import Box from "@mui/material/Box";
 import { Link } from "react-router-dom";
 import Panel from "../Insights/Panel";
+import { colorsFor } from "../../utilities/chartColors";
 
 const GROUPS = ["Dividend", "Index", "Value", "Speculation", "N/A"];
-const COLORS = {
-  Dividend: "#00f59f",
-  Index: "#00aad4",
-  Speculation: "#e9b000",
-  Value: "#8b7cff",
-  "N/A": "#6b7a8c",
-};
+//The same colours as the allocation card's descriptions.
+const COLORS = colorsFor(GROUPS);
 const labelOf = (group) => (group === "N/A" ? "Not described" : group);
 
 //The mix of open holdings by their description, next to the targets.
@@ -36,7 +32,7 @@ const MixVsTarget = ({ portfolio }) => {
         </Box>
       }
     >
-      <Box sx={{ display: "flex", height: 12, borderRadius: 6, overflow: "hidden", gap: "2px" }}>
+      <Box sx={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", gap: "2px" }}>
         {groups
           .filter((g) => values[g] > 0)
           .map((g) => (
